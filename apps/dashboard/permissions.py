@@ -40,7 +40,7 @@ ROLE_INFO = {
         'badge_bg': 'bg-[#fef7e0]',
         'badge_text': 'text-[#b06000]',
         'badge_border': 'border-[#f9ab00]/50',
-        'description': 'Can view all, verify payments, scan QR, edit forms & contents, create new forms, and add/edit memories.',
+        'description': 'Can view all, verify payments, scan QR, edit forms & contents, and create new forms.',
     },
     ROLE_ADMIN: {
         'type_code': 'full',

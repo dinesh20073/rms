@@ -19,7 +19,7 @@ def accounts_list_view(request):
     """
     Displays all team/staff accounts with their assigned Access Rules:
     - Limited Access (View all, Payments & QR Scanner only)
-    - Partial Access (Limited + Forms & Memories)
+    - Partial Access (Limited + Forms & Event creation)
     - Full Access (Complete control + Accounts Management)
     """
     tenant = get_current_tenant(request)
@@ -59,7 +59,7 @@ def accounts_list_view(request):
         'tenant': tenant,
         'role_choices': [
             (ROLE_LIMITED, 'Limited Access (View all, approve payments & scan QR)'),
-            (ROLE_EDITOR, 'Partial Access (Limited + Edit forms & contents, add/edit memories)'),
+            (ROLE_EDITOR, 'Partial Access (Limited + Edit forms & contents, create new forms)'),
             (ROLE_ADMIN, 'Full Access (Complete control + Manage accounts & system)'),
         ],
     })

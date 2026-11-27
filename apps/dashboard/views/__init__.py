@@ -69,10 +69,6 @@ from apps.dashboard.views.scanner import (
     scanner_resend_email_api,
 )
 
-from apps.dashboard.views.media import (
-    media_dashboard_view,
-)
-
 from apps.dashboard.views.accounts import (
     accounts_list_view,
     account_create_view,

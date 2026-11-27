@@ -46,7 +46,6 @@ urlpatterns = [
     path('scanner/resend-email/', views.scanner_resend_email_api, name='dashboard-scanner-resend-email'),
     path('scanner/resend-email-api/', views.scanner_resend_email_api, name='dashboard-scanner-resend-email-api'),
     path('scanner/resend-email/<str:pass_code>/', views.scanner_resend_email_api, name='dashboard-scanner-resend-email-code'),
-    path('media/', views.media_dashboard_view, name='dashboard-media'),
     path('accounts/', views.accounts_list_view, name='dashboard-accounts-list'),
     path('accounts/create/', views.account_create_view, name='dashboard-account-create'),
     path('accounts/<int:user_id>/edit/', views.account_edit_view, name='dashboard-account-edit'),
