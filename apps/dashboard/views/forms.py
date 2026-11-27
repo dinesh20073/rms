@@ -9,6 +9,7 @@ from apps.events.models import Event
 from apps.forms_builder.models import Form, FormField
 from apps.audit.services import log_audit_event
 from apps.dashboard.views.overview import get_current_tenant
+from apps.dashboard.permissions import editor_required
 
 
 @login_required(login_url='login')
@@ -17,6 +18,7 @@ def forms_list_view(request):
 
 
 @login_required(login_url='login')
+@editor_required
 def form_builder_view(request, event_id):
     tenant = get_current_tenant(request)
     event = get_object_or_404(Event, id=event_id, tenant=tenant)

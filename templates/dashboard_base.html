@@ -278,17 +278,27 @@
 
             <!-- Right Topbar Controls: NO LOGOUT (Logout only in sidebar) -->
             <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <!-- User Access Role Badge -->
+                {% if user_role_short %}
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded border {{ user_role_info.badge_bg }} {{ user_role_info.badge_text }} {{ user_role_info.badge_border }}" title="{{ user_role_name }}">
+                    <i class="bi {% if is_role_admin %}bi-shield-check{% elif is_role_editor %}bi-pencil-square{% else %}bi-eye{% endif %} text-xs"></i>
+                    <span>{{ user_role_short }}</span>
+                </span>
+                {% endif %}
+
                 <!-- QR Scanner Quick Shortcut (Mobile Only) -->
                 <a href="{% url 'dashboard-scanner' %}" class="inline-flex lg:hidden items-center gap-1.5 px-3 py-1.5 text-xs font-bold uppercase tracking-wider bg-[#0f9d58] text-white hover:bg-[#0b8043] transition shadow-2xs cursor-pointer select-none" style="border-radius: 0px !important;" title="Open Ticket QR Scanner">
                     <i class="bi bi-qr-code-scan text-xs"></i>
                     <span>Scanner</span>
                 </a>
 
-                <!-- Quick New Event Shortcut (Desktop) - Sharp Rectangle -->
+                <!-- Quick New Event Shortcut (Desktop) - Visible only to Type 2 & Type 3 -->
+                {% if is_role_editor %}
                 <a href="{% url 'dashboard-event-create' %}" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider bg-[#1a73e8] text-white hover:bg-[#1557b0] transition shadow-2xs cursor-pointer" style="border-radius: 0px !important;">
                     <i class="bi bi-plus-lg text-xs"></i>
                     <span>New Event</span>
                 </a>
+                {% endif %}
             </div>
 
         </div>
@@ -335,6 +345,13 @@
                 <a href="{% url 'dashboard-media' %}" class="pc-sidebar-link {% if 'media' in request.resolver_match.url_name %}active{% endif %}" title="Scrapbook & Media">
                     <i class="bi bi-camera-fill"></i>
                 </a>
+
+                <!-- 9. Accounts & Access Rules (Type 3 Admin Only) -->
+                {% if is_role_admin %}
+                <a href="{% url 'dashboard-accounts-list' %}" class="pc-sidebar-link {% if 'account' in request.resolver_match.url_name %}active{% endif %}" title="Accounts & Access Rules">
+                    <i class="bi bi-people-fill text-[#1a73e8]"></i>
+                </a>
+                {% endif %}
             </div>
 
             <!-- Sidebar Bottom: Compact Square Logout ONLY (Sharp Square) -->
@@ -362,13 +379,15 @@
                 </button>
             </div>
 
-            <!-- Quick Event Create in Drawer (Full Rectangle) -->
+            <!-- Quick Event Create in Drawer (Full Rectangle - Type 2 & Type 3) -->
+            {% if is_role_editor %}
             <div class="p-3 pb-1 shrink-0">
                 <a href="{% url 'dashboard-event-create' %}" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-[#1a73e8] hover:bg-[#1557b0] text-white text-xs font-bold uppercase tracking-wide transition shadow-2xs" style="border-radius: 0px !important;">
                     <i class="bi bi-plus-lg text-xs"></i>
                     <span>Create New Event</span>
                 </a>
             </div>
+            {% endif %}
 
             <!-- Mobile Drawer Navigation Links (Full Rectangles, No Category Splitting) -->
             <div class="flex-1 overflow-y-auto py-2 no-scrollbar">
@@ -412,6 +431,15 @@
                 <i class="bi bi-camera-fill text-[#e11d48]"></i>
                 <span>Scrapbook & Media</span>
             </a>
+            {% if is_role_admin %}
+            <a href="{% url 'dashboard-accounts-list' %}" class="mobile-drawer-link {% if 'account' in request.resolver_match.url_name %}active{% endif %}">
+                <i class="bi bi-people-fill text-[#1a73e8]"></i>
+                <span class="flex-1 font-semibold">Accounts & Roles</span>
+                <span class="px-1.5 py-0.5 text-[9px] font-bold bg-[#e8f0fe] text-[#1a73e8] border border-[#d2e3fc]">
+                    Type 3
+                </span>
+            </a>
+            {% endif %}
         </div>
 
         <!-- Mobile Drawer Bottom: Logout ONLY in sidebar/drawer (Full Rectangle) -->

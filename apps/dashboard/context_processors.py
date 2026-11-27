@@ -64,10 +64,34 @@ def global_context(request):
                 ).count()
                 _REVIEW_COUNT_CACHE[t_id] = (pending_reviews_count, now)
 
+        # 3. User Role & Access Rule Info
+        user_role = None
+        user_role_info = {}
+        is_role_admin = False
+        is_role_editor = False
+        is_role_limited = False
+
+        if request.user.is_authenticated:
+            from apps.dashboard.permissions import (
+                get_user_role, user_has_role, ROLE_ADMIN, ROLE_EDITOR, ROLE_LIMITED, ROLE_INFO
+            )
+            user_role = get_user_role(request.user, current_tenant)
+            user_role_info = ROLE_INFO.get(user_role, {})
+            is_role_admin = user_has_role(request.user, ROLE_ADMIN, current_tenant)
+            is_role_editor = user_has_role(request.user, ROLE_EDITOR, current_tenant)
+            is_role_limited = user_has_role(request.user, ROLE_LIMITED, current_tenant)
+
         base_ctx.update({
             'all_tenants': all_tenants,
             'current_tenant': current_tenant,
             'pending_reviews_count': pending_reviews_count,
+            'user_role': user_role,
+            'user_role_info': user_role_info,
+            'user_role_name': user_role_info.get('name', 'Staff'),
+            'user_role_short': user_role_info.get('short_name', 'Staff'),
+            'is_role_admin': is_role_admin,
+            'is_role_editor': is_role_editor,
+            'is_role_limited': is_role_limited,
         })
         return base_ctx
     except Exception:

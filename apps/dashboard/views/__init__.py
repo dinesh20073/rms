@@ -41,6 +41,8 @@ from apps.dashboard.views.emails import (
     email_logs_view,
     email_preview_view,
     resend_email_log_view,
+    clear_email_logs_view,
+    delete_email_log_view,
 )
 
 from apps.dashboard.views.audit import (
@@ -69,4 +71,11 @@ from apps.dashboard.views.scanner import (
 
 from apps.dashboard.views.media import (
     media_dashboard_view,
+)
+
+from apps.dashboard.views.accounts import (
+    accounts_list_view,
+    account_create_view,
+    account_edit_view,
+    account_delete_view,
 )

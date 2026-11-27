@@ -10,6 +10,7 @@ from apps.events.models import Event
 from apps.forms_builder.models import Form
 from apps.audit.services import log_audit_event
 from apps.dashboard.views.overview import get_current_tenant
+from apps.dashboard.permissions import editor_required, admin_required
 
 
 @login_required(login_url='login')
@@ -41,6 +42,7 @@ def events_list_view(request):
 
 
 @login_required(login_url='login')
+@editor_required
 def create_event_view(request):
     tenant = get_current_tenant(request)
     if request.method == 'POST':
@@ -217,6 +219,7 @@ def event_detail_view(request, event_id):
 
 
 @login_required(login_url='login')
+@editor_required
 def edit_event_view(request, event_id):
     tenant = get_current_tenant(request)
     event = get_object_or_404(Event, id=event_id, tenant=tenant)
@@ -315,6 +318,7 @@ def edit_event_view(request, event_id):
 
 
 @login_required(login_url='login')
+@admin_required
 def delete_event_view(request, event_id):
     tenant = get_current_tenant(request)
     event = get_object_or_404(Event, id=event_id, tenant=tenant)

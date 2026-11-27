@@ -3,12 +3,17 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db import connection
 from apps.dashboard.views.overview import get_current_tenant
+from apps.dashboard.permissions import user_has_role, ROLE_EDITOR
 
 @login_required(login_url='dashboard-login')
 def media_dashboard_view(request):
     current_tenant = get_current_tenant(request)
 
     if request.method == 'POST':
+        if not user_has_role(request.user, ROLE_EDITOR, current_tenant):
+            messages.error(request, "Access Denied: Only Type 2 (Editor) and Type 3 (Admin) can add or edit scrapbook memories.")
+            return redirect('dashboard-media')
+
         action = request.POST.get('action')
 
         if action == 'create':

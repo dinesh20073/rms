@@ -1,0 +1,423 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block header_title %}Account Management & Roles{% endblock %}
+
+{% block content %}
+<div class="p-2.5 sm:p-4 lg:p-6 max-w-7xl mx-auto space-y-3 sm:space-y-4 pb-16 sm:pb-8">
+
+    <!-- Top Header Bar with Add Account Button -->
+    <div class="google-card p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+            <h2 class="text-sm sm:text-base font-semibold font-display text-[#202124] flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-4 h-4 text-[#1a73e8]"></i>
+                <span>Account Management & Access Rules</span>
+                <span class="bg-[#e8f0fe] text-[#1a73e8] border border-[#d2e3fc] text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded">
+                    {{ total_count }} Accounts
+                </span>
+            </h2>
+            <p class="text-[11px] text-[#5f6368] mt-0.5">
+                Manage staff credentials and role permissions across your organization.
+            </p>
+        </div>
+
+        <button type="button" onclick="openCreateAccountModal()" class="google-btn-primary text-xs py-1.5 px-3.5 flex items-center gap-1.5 shadow-none self-start sm:self-auto cursor-pointer">
+            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+            <span>Add New Account</span>
+        </button>
+    </div>
+
+    <!-- 3 Access Rules Explainer Cards Strip -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-4">
+        <!-- Type 1: Limited Access -->
+        <div class="google-card p-3 sm:p-3.5 border-l-4 border-l-[#5f6368] flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <span class="text-xs font-bold text-[#202124] flex items-center gap-1.5">
+                        <i data-lucide="eye" class="w-3.5 h-3.5 text-[#5f6368]"></i>
+                        Type 1: Limited Access
+                    </span>
+                    <span class="text-[10px] font-mono font-bold bg-[#f1f3f4] text-[#3c4043] px-1.5 py-0.5 rounded border border-[#dadce0]">
+                        {{ type_1_count }} active
+                    </span>
+                </div>
+                <p class="text-[11px] text-[#5f6368] leading-relaxed">
+                    View-only permissions across events, database & audit. Can <strong>approve/reject payments</strong> and <strong>scan QR passes</strong>. Cannot edit forms or memories.
+                </p>
+            </div>
+            <div class="mt-2 pt-2 border-t border-[#dadce0] text-[10px] text-[#5f6368] font-medium flex items-center gap-1">
+                <i data-lucide="check" class="w-3 h-3 text-[#137333]"></i>
+                <span>View all • Payment Verifier • QR Scanner</span>
+            </div>
+        </div>
+
+        <!-- Type 2: Editor -->
+        <div class="google-card p-3 sm:p-3.5 border-l-4 border-l-[#f9ab00] flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <span class="text-xs font-bold text-[#202124] flex items-center gap-1.5">
+                        <i data-lucide="edit-3" class="w-3.5 h-3.5 text-[#b06000]"></i>
+                        Type 2: Editor
+                    </span>
+                    <span class="text-[10px] font-mono font-bold bg-[#fef7e0] text-[#b06000] px-1.5 py-0.5 rounded border border-[#f9ab00]/50">
+                        {{ type_2_count }} active
+                    </span>
+                </div>
+                <p class="text-[11px] text-[#5f6368] leading-relaxed">
+                    All Type 1 privileges <strong>+ edit form contents</strong>, <strong>create new forms/events</strong>, and <strong>add/edit scrapbook memories</strong>.
+                </p>
+            </div>
+            <div class="mt-2 pt-2 border-t border-[#dadce0] text-[10px] text-[#5f6368] font-medium flex items-center gap-1">
+                <i data-lucide="check" class="w-3 h-3 text-[#137333]"></i>
+                <span>Type 1 + Forms builder + Memories</span>
+            </div>
+        </div>
+
+        <!-- Type 3: Full Control / Admin -->
+        <div class="google-card p-3 sm:p-3.5 border-l-4 border-l-[#1a73e8] flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <span class="text-xs font-bold text-[#202124] flex items-center gap-1.5">
+                        <i data-lucide="shield" class="w-3.5 h-3.5 text-[#1a73e8]"></i>
+                        Type 3: Full Control
+                    </span>
+                    <span class="text-[10px] font-mono font-bold bg-[#e8f0fe] text-[#1a73e8] px-1.5 py-0.5 rounded border border-[#d2e3fc]">
+                        {{ type_3_count }} active
+                    </span>
+                </div>
+                <p class="text-[11px] text-[#5f6368] leading-relaxed">
+                    Full organizational control: <strong>Account management</strong>, delete actions, system audits, credentials, and tenant configuration.
+                </p>
+            </div>
+            <div class="mt-2 pt-2 border-t border-[#dadce0] text-[10px] text-[#5f6368] font-medium flex items-center gap-1">
+                <i data-lucide="check" class="w-3 h-3 text-[#137333]"></i>
+                <span>Complete Control + User Management</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Accounts Table Card -->
+    <div class="google-card overflow-hidden p-0 flex flex-col">
+        <div class="p-3 bg-[#f8f9fa] border-b border-[#dadce0] flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-semibold text-[#202124]">Staff Accounts ({{ total_count }})</div>
+            <div class="text-[11px] text-[#5f6368]">Active Tenant: <strong class="text-[#202124]">{{ tenant.name }}</strong></div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="google-table w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-[#f8f9fa] border-b border-[#dadce0] text-[11px] font-semibold uppercase tracking-wider text-[#5f6368]">
+                        <th class="py-2 px-3">Account / User</th>
+                        <th class="py-2 px-3">Email Address</th>
+                        <th class="py-2 px-3">Access Rule Type</th>
+                        <th class="py-2 px-3">Status</th>
+                        <th class="py-2 px-3">Last Login</th>
+                        <th class="py-2 px-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-[#dadce0] text-xs">
+                    {% for item in accounts %}
+                    <tr class="hover:bg-[#f8f9fa] transition">
+                        
+                        <!-- Account Info -->
+                        <td class="py-2.5 px-3">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0 {% if item.role == 'ADMIN' %}bg-[#1a73e8]{% elif item.role == 'EDITOR' %}bg-[#b06000]{% else %}bg-[#5f6368]{% endif %}">
+                                    {{ item.user.username|slice:":1"|upper }}
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="font-semibold text-[#202124] flex items-center gap-1.5">
+                                        <span>@{{ item.user.username }}</span>
+                                        {% if item.is_self %}
+                                        <span class="text-[9px] font-bold bg-[#e6f4ea] text-[#137333] border border-[#ceead6] px-1 rounded">YOU</span>
+                                        {% endif %}
+                                        {% if item.user.is_superuser %}
+                                        <span class="text-[9px] font-bold bg-[#e8f0fe] text-[#1a73e8] border border-[#d2e3fc] px-1 rounded">ROOT</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="text-[11px] text-[#5f6368] truncate">
+                                        {{ item.user.get_full_name|default:"No name provided" }}
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+
+                        <!-- Email -->
+                        <td class="py-2.5 px-3 font-mono text-[11px] text-[#3c4043]">
+                            {{ item.user.email|default:"—" }}
+                        </td>
+
+                        <!-- Role Badge -->
+                        <td class="py-2.5 px-3 whitespace-nowrap">
+                            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold border {{ item.role_info.badge_bg }} {{ item.role_info.badge_text }} {{ item.role_info.badge_border }}">
+                                {% if item.role == 'ADMIN' %}
+                                <i data-lucide="shield" class="w-3 h-3 text-[#1a73e8]"></i>
+                                {% elif item.role == 'EDITOR' %}
+                                <i data-lucide="edit-3" class="w-3 h-3 text-[#b06000]"></i>
+                                {% else %}
+                                <i data-lucide="eye" class="w-3 h-3 text-[#5f6368]"></i>
+                                {% endif %}
+                                <span>{{ item.role_info.name }}</span>
+                            </span>
+                        </td>
+
+                        <!-- Status -->
+                        <td class="py-2.5 px-3 whitespace-nowrap">
+                            {% if item.user.is_active %}
+                            <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#137333]">
+                                <span class="w-1.5 h-1.5 rounded-full bg-[#137333]"></span> Active
+                            </span>
+                            {% else %}
+                            <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#d93025]">
+                                <span class="w-1.5 h-1.5 rounded-full bg-[#d93025]"></span> Inactive
+                            </span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Last Login -->
+                        <td class="py-2.5 px-3 text-[11px] font-mono text-[#5f6368] whitespace-nowrap">
+                            {% if item.user.last_login %}
+                            {{ item.user.last_login|date:"d M Y, h:i A" }}
+                            {% else %}
+                            <span class="text-[#80868b]">Never</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Actions -->
+                        <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1.5">
+                                <button type="button" 
+                                        onclick="openEditAccountModal({{ item.user.id }}, '{{ item.user.username|escapejs }}', '{{ item.user.get_full_name|escapejs }}', '{{ item.user.email|escapejs }}', '{{ item.role|escapejs }}', {{ item.user.is_active|yesno:'true,false' }})" 
+                                        class="px-2 py-1 text-xs border border-[#dadce0] rounded hover:bg-[#f1f3f4] text-[#202124] transition cursor-pointer flex items-center gap-1">
+                                    <i data-lucide="settings" class="w-3 h-3 text-[#5f6368]"></i>
+                                    <span>Edit</span>
+                                </button>
+
+                                {% if not item.is_self %}
+                                <form method="POST" action="{% url 'dashboard-account-delete' item.user.id %}" onsubmit="return confirm('Are you sure you want to permanently delete account @{{ item.user.username|escapejs }}? This cannot be undone.');" class="inline m-0 p-0">
+                                    {% csrf_token %}
+                                    <button type="submit" class="px-2 py-1 text-xs border border-[#fad2cf] bg-white hover:bg-[#fce8e6] text-[#d93025] rounded transition cursor-pointer flex items-center gap-1" title="Delete account">
+                                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                        <span>Delete</span>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="p-8 text-center text-[#5f6368] text-xs">
+                            No accounts found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- CREATE ACCOUNT MODAL -->
+<div id="createAccountModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4" onclick="if(event.target === this) closeCreateAccountModal()">
+    <div class="bg-white rounded-lg shadow-2xl border border-[#dadce0] w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div class="px-4 py-3 bg-[#f8f9fa] border-b border-[#dadce0] flex items-center justify-between">
+            <div class="flex items-center gap-2 text-[#202124] font-semibold text-sm">
+                <i data-lucide="user-plus" class="w-4 h-4 text-[#1a73e8]"></i>
+                <span>Add New Staff Account</span>
+            </div>
+            <button type="button" onclick="closeCreateAccountModal()" class="text-[#5f6368] hover:text-[#202124] p-1 rounded hover:bg-[#dadce0]/50 transition cursor-pointer">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <form method="POST" action="{% url 'dashboard-account-create' %}" class="p-4 space-y-3.5">
+            {% csrf_token %}
+
+            <div>
+                <label class="block text-xs font-semibold text-[#202124] mb-1">Username *</label>
+                <input type="text" name="username" required placeholder="e.g. staff_john" class="w-full h-8 px-3 text-xs border border-[#dadce0] rounded focus:border-[#1a73e8] outline-none">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-[#202124] mb-1">Full Name</label>
+                    <input type="text" name="full_name" placeholder="John Doe" class="w-full h-8 px-3 text-xs border border-[#dadce0] rounded focus:border-[#1a73e8] outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-[#202124] mb-1">Email Address</label>
+                    <input type="email" name="email" placeholder="john@example.com" class="w-full h-8 px-3 text-xs border border-[#dadce0] rounded focus:border-[#1a73e8] outline-none">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-[#202124] mb-1">Temporary Password *</label>
+                <input type="password" name="password" required minlength="6" placeholder="Minimum 6 characters" class="w-full h-8 px-3 text-xs border border-[#dadce0] rounded focus:border-[#1a73e8] outline-none">
+            </div>
+
+            <!-- Access Rule Type Selector -->
+            <div>
+                <label class="block text-xs font-semibold text-[#202124] mb-1.5">Access Rule Type *</label>
+                <div class="space-y-2">
+                    <label class="flex items-start gap-2.5 p-2 rounded border border-[#dadce0] hover:bg-[#f8f9fa] cursor-pointer">
+                        <input type="radio" name="role" value="LIMITED" checked class="mt-0.5 text-[#1a73e8] focus:ring-[#1a73e8]">
+                        <div class="text-xs">
+                            <span class="font-bold text-[#202124]">Type 1: Limited Access</span>
+                            <p class="text-[11px] text-[#5f6368]">Can view all data, approve/reject payment proofs, and scan tickets only.</p>
+                        </div>
+                    </label>
+
+                    <label class="flex items-start gap-2.5 p-2 rounded border border-[#dadce0] hover:bg-[#f8f9fa] cursor-pointer">
+                        <input type="radio" name="role" value="EDITOR" class="mt-0.5 text-[#1a73e8] focus:ring-[#1a73e8]">
+                        <div class="text-xs">
+                            <span class="font-bold text-[#202124]">Type 2: Editor</span>
+                            <p class="text-[11px] text-[#5f6368]">Type 1 + Edit form contents, create new forms/events, add/edit memories.</p>
+                        </div>
+                    </label>
+
+                    <label class="flex items-start gap-2.5 p-2 rounded border border-[#dadce0] hover:bg-[#f8f9fa] cursor-pointer">
+                        <input type="radio" name="role" value="ADMIN" class="mt-0.5 text-[#1a73e8] focus:ring-[#1a73e8]">
+                        <div class="text-xs">
+                            <span class="font-bold text-[#202124]">Type 3: Full Control (Admin)</span>
+                            <p class="text-[11px] text-[#5f6368]">Full administrative authority + create/edit other staff accounts.</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#dadce0]">
+                <button type="button" onclick="closeCreateAccountModal()" class="px-3 py-1.5 text-xs font-medium text-[#5f6368] hover:bg-[#f1f3f4] rounded transition cursor-pointer">
+                    Cancel
+                </button>
+                <button type="submit" class="google-btn-primary text-xs py-1.5 px-4 flex items-center gap-1.5 shadow-none cursor-pointer">
+                    <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                    <span>Create Account</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- EDIT ACCOUNT MODAL -->
+<div id="editAccountModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4" onclick="if(event.target === this) closeEditAccountModal()">
+    <div class="bg-white rounded-lg shadow-2xl border border-[#dadce0] w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div class="px-4 py-3 bg-[#f8f9fa] border-b border-[#dadce0] flex items-center justify-between">
+            <div class="flex items-center gap-2 text-[#202124] font-semibold text-sm">
+                <i data-lucide="settings" class="w-4 h-4 text-[#1a73e8]"></i>
+                <span>Edit Account: <span id="editModalUsername" class="text-[#1a73e8]"></span></span>
+            </div>
+            <button type="button" onclick="closeEditAccountModal()" class="text-[#5f6368] hover:text-[#202124] p-1 rounded hover:bg-[#dadce0]/50 transition cursor-pointer">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <form id="editAccountForm" method="POST" action="" class="p-4 space-y-3.5">
+            {% csrf_token %}
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-[#202124] mb-1">Full Name</label>
+                    <input type="text" id="editFullName" name="full_name" class="w-full h-8 px-3 text-xs border border-[#dadce0] rounded focus:border-[#1a73e8] outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-[#202124] mb-1">Email Address</label>
+                    <input type="email" id="editEmail" name="email" class="w-full h-8 px-3 text-xs border border-[#dadce0] rounded focus:border-[#1a73e8] outline-none">
+                </div>
+            </div>
+
+            <!-- Role Selection -->
+            <div>
+                <label class="block text-xs font-semibold text-[#202124] mb-1.5">Access Rule Type</label>
+                <div class="space-y-1.5">
+                    <label class="flex items-center gap-2 p-2 rounded border border-[#dadce0] hover:bg-[#f8f9fa] cursor-pointer text-xs">
+                        <input type="radio" id="editRoleLimited" name="role" value="LIMITED" class="text-[#1a73e8] focus:ring-[#1a73e8]">
+                        <span class="font-medium text-[#202124]">Type 1: Limited Access (View all, payments & scanner only)</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-2 rounded border border-[#dadce0] hover:bg-[#f8f9fa] cursor-pointer text-xs">
+                        <input type="radio" id="editRoleEditor" name="role" value="EDITOR" class="text-[#1a73e8] focus:ring-[#1a73e8]">
+                        <span class="font-medium text-[#202124]">Type 2: Editor (Type 1 + forms & memories)</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-2 rounded border border-[#dadce0] hover:bg-[#f8f9fa] cursor-pointer text-xs">
+                        <input type="radio" id="editRoleAdmin" name="role" value="ADMIN" class="text-[#1a73e8] focus:ring-[#1a73e8]">
+                        <span class="font-medium text-[#202124]">Type 3: Full Control (Admin + account management)</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Optional Password Reset -->
+            <div>
+                <label class="block text-xs font-semibold text-[#202124] mb-1">Reset Password (Leave blank to keep unchanged)</label>
+                <input type="password" name="new_password" minlength="6" placeholder="Enter new password to override" class="w-full h-8 px-3 text-xs border border-[#dadce0] rounded focus:border-[#1a73e8] outline-none">
+            </div>
+
+            <!-- Active Status Toggle -->
+            <div class="pt-1">
+                <label class="flex items-center gap-2 cursor-pointer text-xs">
+                    <input type="checkbox" id="editIsActive" name="is_active" class="rounded text-[#1a73e8] focus:ring-[#1a73e8]">
+                    <span class="font-semibold text-[#202124]">Account Active</span>
+                    <span class="text-[11px] text-[#5f6368]">(Uncheck to suspend login access)</span>
+                </label>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#dadce0]">
+                <button type="button" onclick="closeEditAccountModal()" class="px-3 py-1.5 text-xs font-medium text-[#5f6368] hover:bg-[#f1f3f4] rounded transition cursor-pointer">
+                    Cancel
+                </button>
+                <button type="submit" class="google-btn-primary text-xs py-1.5 px-4 flex items-center gap-1.5 shadow-none cursor-pointer">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                    <span>Save Changes</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openCreateAccountModal() {
+    const modal = document.getElementById('createAccountModal');
+    if (modal) {
+        modal.classList.remove('hidden');
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+}
+
+function closeCreateAccountModal() {
+    const modal = document.getElementById('createAccountModal');
+    if (modal) modal.classList.add('hidden');
+}
+
+function openEditAccountModal(userId, username, fullName, email, role, isActive) {
+    const modal = document.getElementById('editAccountModal');
+    const form = document.getElementById('editAccountForm');
+    const usernameEl = document.getElementById('editModalUsername');
+    const fullNameInput = document.getElementById('editFullName');
+    const emailInput = document.getElementById('editEmail');
+    const isActiveInput = document.getElementById('editIsActive');
+
+    if (modal && form) {
+        form.action = `/dashboard/accounts/${userId}/edit/`;
+        usernameEl.innerText = '@' + username;
+        fullNameInput.value = fullName || '';
+        emailInput.value = email || '';
+        isActiveInput.checked = Boolean(isActive);
+
+        if (role === 'ADMIN') {
+            document.getElementById('editRoleAdmin').checked = true;
+        } else if (role === 'EDITOR') {
+            document.getElementById('editRoleEditor').checked = true;
+        } else {
+            document.getElementById('editRoleLimited').checked = true;
+        }
+
+        modal.classList.remove('hidden');
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+}
+
+function closeEditAccountModal() {
+    const modal = document.getElementById('editAccountModal');
+    if (modal) modal.classList.add('hidden');
+}
+</script>
+{% endblock %}

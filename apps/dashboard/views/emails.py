@@ -1,4 +1,4 @@
-from django.shortcuts import render, get_object_or_404, redirect
+then from django.shortcuts import render, get_object_or_404, redirect
 from django.http import HttpResponse
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -7,6 +7,7 @@ from django.db.models import Count, Q
 from apps.registrations.models import Registration
 from apps.notifications.models import EmailLog
 from apps.dashboard.views.overview import get_current_tenant
+from apps.dashboard.permissions import admin_required
 
 
 @login_required(login_url='login')
@@ -179,3 +180,34 @@ def email_preview_view(request, email_id):
         html = '<!DOCTYPE html><html><head>' + bounds_css + '</head><body>' + html + '</body></html>'
         
     return HttpResponse(html, content_type='text/html; charset=utf-8')
+
+
+@login_required(login_url='login')
+@admin_required
+def clear_email_logs_view(request):
+    if request.method == 'POST':
+        tenant = get_current_tenant(request)
+        status_filter = request.POST.get('status', '').strip()
+        
+        qs = EmailLog.objects.filter(tenant=tenant)
+        if status_filter in ['SENT', 'SIMULATED', 'FAILED']:
+            qs = qs.filter(status=status_filter)
+            count, _ = qs.delete()
+            messages.success(request, f"Successfully emptied {count} {status_filter.lower()} email log(s).")
+        else:
+            count, _ = qs.delete()
+            messages.success(request, f"Successfully emptied all {count} email log(s).")
+            
+    return redirect('dashboard-email-logs')
+
+
+@login_required(login_url='login')
+@admin_required
+def delete_email_log_view(request, email_id):
+    if request.method == 'POST':
+        tenant = get_current_tenant(request)
+        email_log = get_object_or_404(EmailLog, id=email_id, tenant=tenant)
+        recipient = email_log.recipient_email
+        email_log.delete()
+        messages.success(request, f"Deleted email log for {recipient}.")
+    return redirect('dashboard-email-logs')

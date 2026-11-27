@@ -57,6 +57,7 @@ select.media-ctrl {
             </p>
         </div>
 
+        {% if is_role_editor %}
         <button 
             type="button" 
             onclick="openMediaModal()"
@@ -65,6 +66,7 @@ select.media-ctrl {
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
             <span>Add Memory</span>
         </button>
+        {% endif %}
     </div>
 
     <!-- Alert Messages -->
@@ -225,6 +227,7 @@ select.media-ctrl {
 
             <!-- Integrated Action Bar with Hide Toggle -->
             <div class="p-3 pt-2 sm:px-4 sm:pb-3 border-t border-[#dadce0] bg-[#f8f9fa] flex items-center justify-between gap-2">
+                {% if is_role_editor %}
                 <!-- Hide / Unhide button -->
                 <form method="POST" class="inline">
                     {% csrf_token %}
@@ -239,8 +242,12 @@ select.media-ctrl {
                         <span>{% if item.is_published %}Hide{% else %}Unhide{% endif %}</span>
                     </button>
                 </form>
+                {% else %}
+                <div></div>
+                {% endif %}
 
                 <div class="flex items-center gap-1.5">
+                    {% if is_role_editor %}
                     <!-- Edit button -->
                     <button 
                         type="button" 
@@ -258,6 +265,7 @@ select.media-ctrl {
                         <i data-lucide="pencil" class="w-3 h-3 text-[#1a73e8]"></i>
                         <span>Edit</span>
                     </button>
+                    {% endif %}
 
                     <a 
                         href="{{ item.url }}" 
@@ -270,6 +278,7 @@ select.media-ctrl {
                         <span>View</span>
                     </a>
 
+                    {% if is_role_editor %}
                     <!-- Delete button with confirm -->
                     <form method="POST" onsubmit="return confirm('Remove memory: {{ item.title }}?');" class="inline">
                         {% csrf_token %}
@@ -283,6 +292,7 @@ select.media-ctrl {
                             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                         </button>
                     </form>
+                    {% endif %}
                 </div>
             </div>
         </div>
