@@ -17,28 +17,28 @@ from apps.audit.services import log_audit_event
 @admin_required
 def accounts_list_view(request):
     """
-    Displays all team/staff accounts with their assigned Access Rule Type:
-    - Type 1: Limited Access (View all, Payments & QR Scanner only)
-    - Type 2: Editor (Type 1 + Forms & Memories)
-    - Type 3: Full Control / Admin (+ Accounts Management)
+    Displays all team/staff accounts with their assigned Access Rules:
+    - Limited Access (View all, Payments & QR Scanner only)
+    - Partial Access (Limited + Forms & Memories)
+    - Full Access (Complete control + Accounts Management)
     """
     tenant = get_current_tenant(request)
     users_qs = User.objects.all().order_by('-date_joined')
 
     accounts_data = []
-    type_1_count = 0
-    type_2_count = 0
-    type_3_count = 0
+    limited_count = 0
+    partial_count = 0
+    full_count = 0
 
     for u in users_qs:
         role = get_user_role(u, tenant)
         info = ROLE_INFO.get(role, ROLE_INFO[ROLE_LIMITED])
         if role == ROLE_ADMIN:
-            type_3_count += 1
+            full_count += 1
         elif role == ROLE_EDITOR:
-            type_2_count += 1
+            partial_count += 1
         else:
-            type_1_count += 1
+            limited_count += 1
 
         accounts_data.append({
             'user': u,
@@ -50,14 +50,17 @@ def accounts_list_view(request):
     return render(request, 'dashboard/accounts/list.html', {
         'accounts': accounts_data,
         'total_count': len(accounts_data),
-        'type_1_count': type_1_count,
-        'type_2_count': type_2_count,
-        'type_3_count': type_3_count,
+        'limited_count': limited_count,
+        'partial_count': partial_count,
+        'full_count': full_count,
+        'type_1_count': limited_count,
+        'type_2_count': partial_count,
+        'type_3_count': full_count,
         'tenant': tenant,
         'role_choices': [
-            (ROLE_LIMITED, 'Type 1: Limited Access (View all, approve payments & scan QR)'),
-            (ROLE_EDITOR, 'Type 2: Editor (Type 1 + Edit forms & contents, add/edit memories)'),
-            (ROLE_ADMIN, 'Type 3: Full Control (Admin + Manage accounts & system)'),
+            (ROLE_LIMITED, 'Limited Access (View all, approve payments & scan QR)'),
+            (ROLE_EDITOR, 'Partial Access (Limited + Edit forms & contents, add/edit memories)'),
+            (ROLE_ADMIN, 'Full Access (Complete control + Manage accounts & system)'),
         ],
     })
 

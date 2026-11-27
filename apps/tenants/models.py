@@ -15,15 +15,15 @@ class Tenant(models.Model):
         return self.name
 
 class UserTenantRole(models.Model):
-    # 3 Defined Access Rules / Role Types
-    ROLE_TYPE_1_LIMITED = 'LIMITED'   # Type 1: Limited Access (View all, Payments & QR Scanner only)
-    ROLE_TYPE_2_EDITOR = 'EDITOR'     # Type 2: Editor (Type 1 + Forms & Memories)
-    ROLE_TYPE_3_ADMIN = 'ADMIN'       # Type 3: Full Control (Admin + Account Management)
+    # 3 Defined Access Rules
+    ROLE_TYPE_1_LIMITED = 'LIMITED'   # Limited Access
+    ROLE_TYPE_2_EDITOR = 'EDITOR'     # Partial Access
+    ROLE_TYPE_3_ADMIN = 'ADMIN'       # Full Access
 
     ROLE_CHOICES = [
-        (ROLE_TYPE_1_LIMITED, 'Type 1: Limited Access'),
-        (ROLE_TYPE_2_EDITOR, 'Type 2: Editor'),
-        (ROLE_TYPE_3_ADMIN, 'Type 3: Full Control (Admin)'),
+        (ROLE_TYPE_1_LIMITED, 'Limited Access'),
+        (ROLE_TYPE_2_EDITOR, 'Partial Access'),
+        (ROLE_TYPE_3_ADMIN, 'Full Access'),
         # Backward compatibility choices:
         ('OWNER', 'Owner'),
         ('MEMBER', 'Member'),
@@ -44,11 +44,11 @@ class UserTenantRole(models.Model):
     @property
     def role_display_name(self):
         if self.role in ('ADMIN', 'OWNER'):
-            return 'Type 3: Full Control (Admin)'
+            return 'Full Access'
         elif self.role in ('EDITOR', 'MEMBER'):
-            return 'Type 2: Editor'
+            return 'Partial Access'
         elif self.role in ('LIMITED', 'REVIEWER'):
-            return 'Type 1: Limited Access'
+            return 'Limited Access'
         return self.role
 
 class ApiKey(models.Model):
