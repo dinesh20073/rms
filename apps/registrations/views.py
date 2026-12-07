@@ -24,9 +24,19 @@ def public_registration_view(request, slug):
     # Check if registration is open / active
     if not event.is_registration_open:
         closed_reason = event.get_registration_closed_reason()
+        closed_code = (closed_reason or {}).get('code')
+        show_pass_lookup = (
+            closed_code != 'NOT_STARTED'
+            and event.status != 'DRAFT'
+            and (
+                closed_code in ('DEADLINE_EXPIRED', 'CAPACITY_REACHED')
+                or event.registrations.exists()
+            )
+        )
         return render(request, 'public/registration_closed.html', {
             'event': event,
             'closed_reason': closed_reason,
+            'show_pass_lookup': show_pass_lookup,
         })
 
     # Ensure form exists and has default fields
