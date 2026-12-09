@@ -57,7 +57,7 @@ def request_admin_approval_if_needed(request, tenant, action_type, title, detail
         reference_id=action_type,
         details={'title': title, 'details': details, 'requester_role': user_role},
         tenant=tenant,
-        actor=request.user.username if request.user else 'Staff',
+        actor=request.user.username if request.user else 'User',
     )
     messages.info(
         request,

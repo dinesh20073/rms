@@ -50,7 +50,7 @@ ROLE_INFO = {
         'badge_bg': 'bg-[#e8f0fe]',
         'badge_text': 'text-[#1a73e8]',
         'badge_border': 'border-[#d2e3fc]',
-        'description': 'Full control over all features plus staff account management.',
+        'description': 'Full control over all features plus account management.',
     },
 }
 

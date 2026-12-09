@@ -309,9 +309,9 @@ def scanner_verify_api(request):
                 'total_spots': total_spots,
                 'male_count': male_count,
                 'female_count': female_count,
-                'scanned_by': request.user.username if request.user.is_authenticated else 'Staff',
+                'scanned_by': request.user.username if request.user.is_authenticated else 'User',
             },
-            actor=request.user.username if request.user.is_authenticated else 'Staff'
+            actor=request.user.username if request.user.is_authenticated else 'User'
         )
     except Exception:
         pass

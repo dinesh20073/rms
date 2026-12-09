@@ -34,6 +34,7 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+            {% if is_role_editor %}
             <a href="{% url 'dashboard-event-edit' event.id %}" class="google-btn-outlined text-xs">
                 <i data-lucide="edit" class="w-3.5 h-3.5 text-[#1a73e8]"></i>
                 <span>Edit Event</span>
@@ -42,6 +43,7 @@
                 <i data-lucide="sliders" class="w-3.5 h-3.5 text-[#1a73e8]"></i>
                 <span>Form Fields</span>
             </a>
+            {% endif %}
             <a href="{% url 'dashboard-event-export-csv' event.id %}" class="google-btn-outlined text-xs">
                 <i data-lucide="download" class="w-3.5 h-3.5"></i>
                 <span>Export CSV</span>
@@ -54,10 +56,12 @@
                 <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                 <span>Copy Link</span>
             </button>
-            <button type="button" onclick="document.getElementById('deleteEventModal').classList.remove('hidden')" class="google-btn-danger text-xs py-1.5 px-3 rounded flex items-center gap-1 cursor-pointer" title="Delete Event">
+            {% if is_role_editor %}
+            <button type="button" onclick="document.getElementById('deleteEventModal').classList.remove('hidden')" class="google-btn-danger text-xs py-1.5 px-3 rounded flex items-center gap-1 cursor-pointer" title="{% if is_role_admin %}Delete Event{% else %}Request Event Deletion{% endif %}">
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                <span>Delete</span>
+                <span>{% if is_role_admin %}Delete{% else %}Request Delete{% endif %}</span>
             </button>
+            {% endif %}
         </div>
     </div>
 

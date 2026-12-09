@@ -133,11 +133,13 @@
                                 <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                                 <span>Copy Form Link</span>
                             </button>
+                            {% if is_role_editor %}
                             <div class="h-px bg-[#dadce0] my-1"></div>
                             <button type="button" onclick="openDeleteEventModal('{{ item.event.id }}', '{{ item.event.title|escapejs }}', '{{ item.event.event_code }}')" class="w-full px-3 py-1.5 flex items-center gap-2 hover:bg-[#fce8e6] text-left transition text-[#d93025] cursor-pointer">
                                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                 <span>{% if is_role_admin %}Delete Form{% else %}Request Delete{% endif %}</span>
                             </button>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
