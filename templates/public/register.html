@@ -43,17 +43,15 @@
 
     <!-- 2. Event Overview Card (Apple Clear Glass) -->
     <div class="p-6 sm:p-8 bg-white/40 backdrop-blur-2xl border-b border-white/50 space-y-4">
-        <div>
+        <div class="w-full min-w-0">
             <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-700 border border-blue-500/20 mb-2.5 shadow-2xs backdrop-blur-md">
                 <i data-lucide="sparkles" class="w-3.5 h-3.5 text-blue-600"></i>
                 <span>Official Registration</span>
             </div>
-            <h1 class="text-xl sm:text-2xl md:text-3xl font-bold font-display text-slate-900 tracking-tight leading-snug break-words">
+            <h1 id="eventTitleHeading" class="w-full block font-bold font-display text-slate-900 tracking-tight leading-tight whitespace-nowrap" style="font-size: clamp(13px, 5vw, 30px);">
                 {{ event.title }}
             </h1>
-            <p class="text-xs sm:text-sm text-slate-700 mt-2 leading-relaxed break-words">
-                {{ event.description|default:"Fill in your details below to register and secure your official digital entrance pass." }}
-            </p>
+            <p class="text-xs sm:text-sm text-slate-700 mt-2 leading-relaxed break-words whitespace-pre-line">{{ event.description|default:"Fill in your details below to register and secure your official digital entrance pass." }}</p>
         </div>
 
         <!-- Event Key Details Chips -->
@@ -72,20 +70,12 @@
                 <!-- Date & Time Chip -->
                 <div class="chip-badge bg-white/55 backdrop-blur-xl text-slate-800 border border-white/80 shadow-2xs max-w-full">
                     <i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-600 shrink-0"></i>
-                    <span class="font-medium whitespace-nowrap">{{ event.event_start_date|date:"d M Y" }} • {{ event.event_start_date|date:"h:i A" }} IST</span>
+                    <span class="font-medium whitespace-nowrap">{% if event.event_end_date %}{% if event.event_start_date|date:"Y-m-d" == event.event_end_date|date:"Y-m-d" %}{{ event.event_start_date|date:"d M Y" }} • {{ event.event_start_date|date:"h:i A" }} – {{ event.event_end_date|date:"h:i A" }} IST{% else %}{{ event.event_start_date|date:"d M Y, h:i A" }} – {{ event.event_end_date|date:"d M Y, h:i A" }} IST{% endif %}{% else %}{{ event.event_start_date|date:"d M Y" }} • {{ event.event_start_date|date:"h:i A" }} IST{% endif %}</span>
                 </div>
                 {% elif event.start_time %}
                 <div class="chip-badge bg-white/55 backdrop-blur-xl text-slate-800 border border-white/80 shadow-2xs max-w-full">
                     <i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-600 shrink-0"></i>
                     <span class="font-medium whitespace-nowrap">{{ event.start_time|date:"d M Y" }} • {{ event.start_time|date:"h:i A" }} IST</span>
-                </div>
-                {% endif %}
-
-                {% if event.registration_closes %}
-                <!-- Deadline Chip -->
-                <div class="chip-badge bg-amber-500/15 text-amber-900 border border-amber-500/30 shadow-2xs font-semibold max-w-full">
-                    <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-700 shrink-0"></i>
-                    <span class="whitespace-nowrap">Closes: {{ event.registration_closes|date:"d M, h:i A" }}</span>
                 </div>
                 {% endif %}
             </div>
@@ -713,5 +703,28 @@
             });
         }
     });
+
+    (function() {
+        function fitEventTitle() {
+            const el = document.getElementById('eventTitleHeading');
+            if (!el || !el.clientWidth) return;
+            const w = window.innerWidth;
+            const maxPx = w >= 768 ? 30 : (w >= 640 ? 24 : 21);
+            const minPx = 10;
+            el.style.whiteSpace = 'nowrap';
+            let size = maxPx;
+            el.style.fontSize = size + 'px';
+            while (el.scrollWidth > el.clientWidth && size > minPx) {
+                size -= 0.5;
+                el.style.fontSize = size + 'px';
+            }
+        }
+        fitEventTitle();
+        document.addEventListener('DOMContentLoaded', fitEventTitle);
+        window.addEventListener('resize', fitEventTitle);
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(fitEventTitle);
+        }
+    })();
 </script>
 {% endblock %}

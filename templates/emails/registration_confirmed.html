@@ -199,7 +199,7 @@
                                 <tr>
                                     <td align="left" valign="middle" style="color: #cbd5e1 !important; font-size: 11px; line-height: 1.45; font-family: 'Roboto', sans-serif; border: 0 !important; padding-right: 8px;">
                                         <div class="nowrap" style="white-space: nowrap;">Date: <strong style="color: #ffffff !important;">{{ event.start_time|date:"D | d M, Y"|default:"Wed | 28 Aug, 2026" }}</strong></div>
-                                        <div class="nowrap" style="white-space: nowrap;">Time: <strong style="color: #ffffff !important;">{{ event.start_time|date:"h:i A"|default:"09:30 AM" }} IST</strong></div>
+                                        <div class="nowrap" style="white-space: nowrap;">Time: <strong style="color: #ffffff !important;">{{ event.start_time|date:"h:i A"|default:"09:30 AM" }}{% if event.end_time %} – {{ event.end_time|date:"h:i A" }}{% endif %} IST</strong></div>
                                     </td>
                                     <td width="16" align="center" valign="middle" style="width: 16px !important; color: #475569 !important; font-size: 12px; border: 0; border-right: 1px solid #334155 !important;">&nbsp;</td>
                                     <td align="right" valign="middle" style="color: #ffffff !important; font-size: 11px; font-weight: 700; line-height: 1.45; font-family: 'Roboto', sans-serif; border: 0 !important; text-align: right; padding-left: 8px;">{{ event.venue|default:"Bengaluru International Exhibition Centre (BIEC) & Online" }}</td>

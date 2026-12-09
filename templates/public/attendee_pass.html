@@ -518,7 +518,7 @@
                         <tr class="meta-strip-row">
                             <td align="left" valign="middle" class="meta-date-cell" style="color: #cbd5e1; font-size: 11px; line-height: 1.45; padding-right: 8px;">
                                 <div style="white-space: nowrap;">Date: <strong style="color: #ffffff;">{{ event.start_time|date:"D | d M, Y"|default:"Wed | 28 Aug, 2026" }}</strong></div>
-                                <div style="white-space: nowrap;">Time: <strong style="color: #ffffff;">{{ event.start_time|date:"h:i A"|default:"09:30 AM" }} IST</strong></div>
+                                <div style="white-space: nowrap;">Time: <strong style="color: #ffffff;">{{ event.start_time|date:"h:i A"|default:"09:30 AM" }}{% if event.end_time %} – {{ event.end_time|date:"h:i A" }}{% endif %} IST</strong></div>
                             </td>
                             <td width="16" align="center" valign="middle" class="meta-divider-cell" style="width: 16px; color: #475569; font-size: 12px; border-right: 1px solid #334155;">&nbsp;</td>
                             <td align="right" valign="middle" class="meta-venue-cell" style="color: #ffffff; font-size: 11px; font-weight: 700; line-height: 1.45; text-align: right; padding-left: 8px;">

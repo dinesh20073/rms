@@ -28,24 +28,22 @@
             <i data-lucide="clock" class="w-10 h-10 stroke-[2.2]"></i>
         </div>
 
-        <div class="space-y-3 max-w-lg mx-auto">
+        <div class="space-y-3 max-w-lg mx-auto w-full min-w-0">
             <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-rose-500/15 text-rose-800 border border-rose-500/30 shadow-2xs">
                 <i data-lucide="lock" class="w-3.5 h-3.5"></i>
                 <span>{{ closed_reason.title|default:"Registration Closed" }}</span>
             </div>
             
-            <h1 class="text-2xl sm:text-3xl font-extrabold font-display text-slate-900 tracking-tight leading-tight">
+            <h1 id="eventTitleHeading" class="w-full block font-extrabold font-display text-slate-900 tracking-tight leading-tight whitespace-nowrap" style="font-size: clamp(13px, 5vw, 30px);">
                 {{ event.title }}
             </h1>
 
-            <p class="text-base text-slate-700 font-medium leading-relaxed">
-                {{ closed_reason.message|default:"Registrations for this event are no longer accepting new responses." }}
-            </p>
+            <p class="text-base text-slate-700 font-medium leading-relaxed whitespace-pre-line">{{ closed_reason.message|default:"Registrations for this event are no longer accepting new responses." }}</p>
 
-            {% if closed_reason.deadline %}
+            {% if closed_reason.code == 'NOT_STARTED' and closed_reason.deadline %}
             <div class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900/5 border border-slate-900/10 text-xs font-mono font-bold text-slate-800 mt-2">
-                <i data-lucide="calendar-x" class="w-4 h-4 text-slate-600"></i>
-                <span>Deadline: {{ closed_reason.deadline|date:"d F Y, h:i A" }} IST</span>
+                <i data-lucide="calendar" class="w-4 h-4 text-slate-600"></i>
+                <span>Opens: {{ closed_reason.deadline|date:"d F Y, h:i A" }} IST</span>
             </div>
             {% endif %}
         </div>
@@ -60,9 +58,9 @@
                 <span class="flex items-center gap-2 text-slate-500"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-600"></i> Venue</span>
                 <span class="font-medium text-slate-900">{{ event.venue|default:"Online / Campus" }}</span>
             </div>
-            <div class="flex items-center justify-between text-slate-700">
-                <span class="flex items-center gap-2 text-slate-500"><i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-600"></i> Date</span>
-                <span class="font-medium text-slate-900">{% if event.event_start_date %}{{ event.event_start_date|date:"d M Y, h:i A" }} IST{% else %}Date TBA{% endif %}</span>
+            <div class="flex items-center justify-between text-slate-700 gap-3">
+                <span class="flex items-center gap-2 text-slate-500 shrink-0"><i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-600"></i> Date</span>
+                <span class="font-medium text-slate-900 text-right">{% if event.event_start_date %}{% if event.event_end_date %}{% if event.event_start_date|date:"Y-m-d" == event.event_end_date|date:"Y-m-d" %}{{ event.event_start_date|date:"d M Y, h:i A" }} – {{ event.event_end_date|date:"h:i A" }} IST{% else %}{{ event.event_start_date|date:"d M Y, h:i A" }} – {{ event.event_end_date|date:"d M Y, h:i A" }} IST{% endif %}{% else %}{{ event.event_start_date|date:"d M Y, h:i A" }} IST{% endif %}{% else %}Date TBA{% endif %}</span>
             </div>
         </div>
 
@@ -87,4 +85,28 @@
     </div>
 
 </div>
+<script>
+    (function() {
+        function fitEventTitle() {
+            const el = document.getElementById('eventTitleHeading');
+            if (!el || !el.clientWidth) return;
+            const w = window.innerWidth;
+            const maxPx = w >= 768 ? 30 : (w >= 640 ? 24 : 21);
+            const minPx = 10;
+            el.style.whiteSpace = 'nowrap';
+            let size = maxPx;
+            el.style.fontSize = size + 'px';
+            while (el.scrollWidth > el.clientWidth && size > minPx) {
+                size -= 0.5;
+                el.style.fontSize = size + 'px';
+            }
+        }
+        fitEventTitle();
+        document.addEventListener('DOMContentLoaded', fitEventTitle);
+        window.addEventListener('resize', fitEventTitle);
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(fitEventTitle);
+        }
+    })();
+</script>
 {% endblock %}

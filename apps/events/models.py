@@ -34,6 +34,7 @@ class Event(models.Model):
     registration_opens = models.DateTimeField(default=timezone.now)
     registration_closes = models.DateTimeField(null=True, blank=True)
     event_start_date = models.DateTimeField(null=True, blank=True)
+    event_end_date = models.DateTimeField(null=True, blank=True)
     venue = models.CharField(max_length=255, default='Online / Main Campus', blank=True)
     max_capacity = models.PositiveIntegerField(default=1000, null=True, blank=True, help_text="Set to blank or None for unlimited attendee capacity")
     
@@ -51,6 +52,11 @@ class Event(models.Model):
     def start_time(self):
         """Compatibility property returning event_start_date."""
         return self.event_start_date
+
+    @property
+    def end_time(self):
+        """Compatibility property returning event_end_date."""
+        return self.event_end_date
 
     @property
     def public_register_url(self):
@@ -158,29 +164,30 @@ class Event(models.Model):
             return {
                 'code': 'CLOSED_MANUAL',
                 'title': 'Registrations Closed',
-                'message': 'The event organizer is currently not accepting new registrations.',
-                'deadline': self.registration_closes,
+                'message': 'Registrations for this event are currently not open.',
+                'deadline': None,
             }
         if self.registration_opens and now < self.registration_opens:
+            local_opens = timezone.localtime(self.registration_opens)
             return {
                 'code': 'NOT_STARTED',
                 'title': 'Registration Opening Soon',
-                'message': f"Registrations will officially open on {self.registration_opens.strftime('%d %b %Y at %I:%M %p')}.",
+                'message': f"Registrations will officially open on {local_opens.strftime('%d %b %Y at %I:%M %p')}.",
                 'deadline': self.registration_opens,
             }
         if self.registration_closes and now > self.registration_closes:
             return {
                 'code': 'DEADLINE_EXPIRED',
-                'title': 'Registration Deadline Passed',
-                'message': f"The deadline for registration ended on {self.registration_closes.strftime('%d %b %Y at %I:%M %p')}.",
-                'deadline': self.registration_closes,
+                'title': 'Registrations Closed',
+                'message': 'Registrations for this event are no longer accepting new responses.',
+                'deadline': None,
             }
         if self.max_capacity and self.registrations.filter(status='COMPLETED').count() >= self.max_capacity:
             return {
                 'code': 'CAPACITY_REACHED',
                 'title': 'Registration Full',
                 'message': f"This event has reached its maximum attendee capacity ({self.max_capacity} attendees).",
-                'deadline': self.registration_closes,
+                'deadline': None,
             }
         return None
 

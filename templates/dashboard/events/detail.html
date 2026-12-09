@@ -14,7 +14,7 @@
                 <span class="text-xs text-[#5f6368] font-mono font-medium">₹{{ event.registration_fee|floatformat:0 }} INR</span>
             </div>
             <h2 class="text-xl font-semibold font-display text-[#202124]">{{ event.title }}</h2>
-            <p class="text-xs text-[#5f6368] mt-1 max-w-2xl leading-relaxed">{{ event.description|default:"No event description specified." }}</p>
+            <p class="text-xs text-[#5f6368] mt-1 max-w-2xl leading-relaxed whitespace-pre-line">{{ event.description|default:"No event description specified." }}</p>
             <div class="flex items-center gap-4 mt-2.5 text-xs text-[#5f6368]">
                 <div class="flex items-center gap-1.5">
                     <i data-lucide="map-pin" class="w-3.5 h-3.5 text-[#5f6368]"></i>

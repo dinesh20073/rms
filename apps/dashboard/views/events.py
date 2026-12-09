@@ -41,6 +41,20 @@ def events_list_view(request):
     })
 
 
+def _parse_datetime_local(raw_val):
+    """Parse an HTML datetime-local string into a timezone-aware datetime, or None."""
+    val = (raw_val or '').strip()
+    if not val:
+        return None
+    try:
+        dt = timezone.datetime.fromisoformat(val)
+        if timezone.is_naive(dt):
+            dt = timezone.make_aware(dt)
+        return dt
+    except Exception:
+        return None
+
+
 @login_required(login_url='login')
 @editor_required
 def create_event_view(request):
@@ -53,6 +67,29 @@ def create_event_view(request):
         upi_name = request.POST.get('upi_name', 'Dinesh').strip()
         venue = request.POST.get('venue', 'Online / Virtual').strip()
         status_val = request.POST.get('status', 'OPEN')
+
+        start_date_raw = request.POST.get('event_start_date', '').strip()
+        end_date_raw = request.POST.get('event_end_date', '').strip()
+        reg_opens_raw = request.POST.get('registration_opens', '').strip()
+        reg_closes_raw = request.POST.get('registration_closes', '').strip()
+        max_cap_raw = request.POST.get('max_capacity', '').strip()
+
+        event_start_date = _parse_datetime_local(start_date_raw)
+        event_end_date = _parse_datetime_local(end_date_raw)
+
+        if not event_start_date:
+            messages.error(request, "Event Date & Time (Start) is mandatory.")
+            return render(request, 'dashboard/events/create.html', {
+                'tenant': tenant,
+                'form_data': request.POST,
+            })
+
+        if event_end_date and event_end_date < event_start_date:
+            messages.error(request, "Event End Date & Time cannot be earlier than Start Date & Time.")
+            return render(request, 'dashboard/events/create.html', {
+                'tenant': tenant,
+                'form_data': request.POST,
+            })
 
         try:
             fee = Decimal(fee_raw)
@@ -67,37 +104,18 @@ def create_event_view(request):
             upi_id=upi_id,
             upi_name=upi_name,
             venue=venue,
-            status=status_val
+            status=status_val,
+            event_start_date=event_start_date,
+            event_end_date=event_end_date,
         )
 
-        start_date_raw = request.POST.get('event_start_date', '').strip()
-        reg_opens_raw = request.POST.get('registration_opens', '').strip()
-        reg_closes_raw = request.POST.get('registration_closes', '').strip()
-        max_cap_raw = request.POST.get('max_capacity', '').strip()
+        reg_opens_dt = _parse_datetime_local(reg_opens_raw)
+        if reg_opens_dt:
+            event.registration_opens = reg_opens_dt
 
-        if start_date_raw:
-            try:
-                event.event_start_date = timezone.datetime.fromisoformat(start_date_raw)
-                if timezone.is_naive(event.event_start_date):
-                    event.event_start_date = timezone.make_aware(event.event_start_date)
-            except Exception:
-                pass
-
-        if reg_opens_raw:
-            try:
-                event.registration_opens = timezone.datetime.fromisoformat(reg_opens_raw)
-                if timezone.is_naive(event.registration_opens):
-                    event.registration_opens = timezone.make_aware(event.registration_opens)
-            except Exception:
-                pass
-
-        if reg_closes_raw:
-            try:
-                event.registration_closes = timezone.datetime.fromisoformat(reg_closes_raw)
-                if timezone.is_naive(event.registration_closes):
-                    event.registration_closes = timezone.make_aware(event.registration_closes)
-            except Exception:
-                pass
+        reg_closes_dt = _parse_datetime_local(reg_closes_raw)
+        if reg_closes_dt:
+            event.registration_closes = reg_closes_dt
 
         unlimited_cap = request.POST.get('unlimited_capacity') in ('1', 'true', 'on', True)
         if unlimited_cap or max_cap_raw == '0' or not max_cap_raw:
@@ -235,8 +253,28 @@ def edit_event_view(request, event_id):
         status_val = request.POST.get('status', 'OPEN')
         max_capacity_raw = request.POST.get('max_capacity', '').strip()
         start_date_raw = request.POST.get('event_start_date', '').strip()
+        end_date_raw = request.POST.get('event_end_date', '').strip()
         reg_opens_raw = request.POST.get('registration_opens', '').strip()
         reg_closes_raw = request.POST.get('registration_closes', '').strip()
+
+        event_start_date = _parse_datetime_local(start_date_raw)
+        event_end_date = _parse_datetime_local(end_date_raw)
+
+        if not event_start_date:
+            messages.error(request, "Event Date & Time (Start) is mandatory.")
+            return render(request, 'dashboard/events/edit.html', {
+                'event': event,
+                'form_obj': form_obj,
+                'tenant': tenant
+            })
+
+        if event_end_date and event_end_date < event_start_date:
+            messages.error(request, "Event End Date & Time cannot be earlier than Start Date & Time.")
+            return render(request, 'dashboard/events/edit.html', {
+                'event': event,
+                'form_obj': form_obj,
+                'tenant': tenant
+            })
 
         try:
             event.registration_fee = Decimal(fee_raw)
@@ -259,35 +297,10 @@ def edit_event_view(request, event_id):
         elif max_capacity_raw and str(max_capacity_raw).isdigit():
             event.max_capacity = int(max_capacity_raw)
 
-        if start_date_raw:
-            try:
-                event.event_start_date = timezone.datetime.fromisoformat(start_date_raw)
-                if timezone.is_naive(event.event_start_date):
-                    event.event_start_date = timezone.make_aware(event.event_start_date)
-            except Exception:
-                pass
-        else:
-            event.event_start_date = None
-
-        if reg_opens_raw:
-            try:
-                event.registration_opens = timezone.datetime.fromisoformat(reg_opens_raw)
-                if timezone.is_naive(event.registration_opens):
-                    event.registration_opens = timezone.make_aware(event.registration_opens)
-            except Exception:
-                pass
-        else:
-            event.registration_opens = None
-
-        if reg_closes_raw:
-            try:
-                event.registration_closes = timezone.datetime.fromisoformat(reg_closes_raw)
-                if timezone.is_naive(event.registration_closes):
-                    event.registration_closes = timezone.make_aware(event.registration_closes)
-            except Exception:
-                pass
-        else:
-            event.registration_closes = None
+        event.event_start_date = event_start_date
+        event.event_end_date = event_end_date
+        event.registration_opens = _parse_datetime_local(reg_opens_raw)
+        event.registration_closes = _parse_datetime_local(reg_closes_raw)
 
         if request.FILES.get('upi_qr_code'):
             qr_file = request.FILES['upi_qr_code']

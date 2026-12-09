@@ -78,12 +78,19 @@
                 <span>Schedule & Deadlines</span>
             </h3>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label class="text-xs font-medium text-[#202124] block mb-1.5">
-                        <i data-lucide="calendar-check" class="w-3.5 h-3.5 inline text-[#1a73e8]"></i> Event Date & Time (Start)
+                        <i data-lucide="calendar-check" class="w-3.5 h-3.5 inline text-[#1a73e8]"></i> Event Date & Time (Start) *
                     </label>
-                    <input type="datetime-local" name="event_start_date" value="{{ event.event_start_date|date:'Y-m-d\TH:i' }}" class="google-input">
+                    <input type="datetime-local" name="event_start_date" value="{{ event.event_start_date|date:'Y-m-d\TH:i' }}" required class="google-input">
+                </div>
+
+                <div>
+                    <label class="text-xs font-medium text-[#202124] block mb-1.5">
+                        <i data-lucide="calendar-clock" class="w-3.5 h-3.5 inline text-[#5f6368]"></i> Event Date & Time (End) <span class="text-[#5f6368] font-normal">(Optional)</span>
+                    </label>
+                    <input type="datetime-local" name="event_end_date" value="{{ event.event_end_date|date:'Y-m-d\TH:i' }}" class="google-input">
                 </div>
 
                 <div>
