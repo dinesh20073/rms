@@ -110,12 +110,9 @@ def role_required(min_role: str, redirect_url='dashboard-overview'):
             tenant = get_current_tenant(request)
 
             if not user_has_role(request.user, min_role, tenant):
-                req_info = ROLE_INFO.get(min_role, {}).get('name', min_role)
-                user_role_str = get_user_role(request.user, tenant)
-                cur_info = ROLE_INFO.get(user_role_str, {}).get('name', 'Unknown')
                 messages.error(
                     request,
-                    f"Access Denied: Your account role ({cur_info}) does not have permission to access this page or action. Requires {req_info}."
+                    "Access Denied: You do not have permission to access this page or action."
                 )
                 return redirect(redirect_url)
 

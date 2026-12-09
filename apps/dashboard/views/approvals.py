@@ -61,7 +61,7 @@ def request_admin_approval_if_needed(request, tenant, action_type, title, detail
     )
     messages.info(
         request,
-        f"Approval Request Sent: Limited/Partial accounts cannot delete directly. \"{title}\" is waiting for Admin approval."
+        f"Approval Request Sent: \"{title}\" has been submitted for Admin approval."
     )
     return True
 

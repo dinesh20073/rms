@@ -33,22 +33,17 @@ def _build_invite_url(request, invitation):
 def _send_staff_invite_email(request, invitation):
     """Renders and dispatches the staff invitation email, logging it to EmailLog."""
     invite_url = _build_invite_url(request, invitation)
-    role_info = ROLE_INFO.get(invitation.role, ROLE_INFO[ROLE_LIMITED])
     inviter = invitation.invited_by
     invited_by_name = (inviter.get_full_name() or inviter.username) if inviter else 'Administrator'
 
     html_content = render_to_string('emails/staff_invitation.html', {
         'email': invitation.email,
-        'role_name': role_info['name'],
-        'role_description': role_info['description'],
         'invited_by_name': invited_by_name,
         'invite_url': invite_url,
     })
     text_content = (
-        f"You have been invited by {invited_by_name} to join Nizhal Community Admin Console "
-        f"with {role_info['name']}.\n\n"
-        f"Complete your account setup here:\n{invite_url}\n\n"
-        f"{strip_tags(role_info['description'])}"
+        f"You have been invited by {invited_by_name} to join Nizhal Community Admin Console.\n\n"
+        f"Complete your account setup here:\n{invite_url}\n"
     )
 
     subject = "Invitation: Complete Your Nizhal Community Account Setup"
