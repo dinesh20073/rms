@@ -42,59 +42,51 @@
     </div>
 
     <!-- 2. Event Overview Card (Apple Clear Glass) -->
-    <div class="p-6 sm:p-8 bg-white/40 backdrop-blur-2xl border-b border-white/50 space-y-4">
+    <div class="px-4 py-5 sm:p-8 bg-white/40 backdrop-blur-2xl border-b border-white/50 space-y-4">
         <div class="w-full min-w-0">
-            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-700 border border-blue-500/20 mb-2.5 shadow-2xs backdrop-blur-md">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-blue-600"></i>
-                <span>Official Registration</span>
-            </div>
             <h1 id="eventTitleHeading" class="w-full block font-bold font-display text-slate-900 tracking-tight leading-tight whitespace-nowrap" style="font-size: clamp(13px, 5vw, 30px);">
                 {{ event.title }}
             </h1>
             <p class="text-xs sm:text-sm text-slate-700 mt-2 leading-relaxed break-words whitespace-pre-line">{{ event.description|default:"Fill in your details below to register and secure your official digital entrance pass." }}</p>
         </div>
 
-        <!-- Event Key Details Chips -->
-        <div class="pt-4 border-t border-white/40 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 text-xs">
-            
-            <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
-                {% if event.venue %}
-                <!-- Location Chip -->
-                <div class="chip-badge bg-white/55 backdrop-blur-xl text-slate-800 border border-white/80 shadow-2xs max-w-full">
-                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-600 shrink-0"></i>
-                    <span class="font-medium break-words">{{ event.venue }}</span>
-                </div>
-                {% endif %}
-                
-                {% if event.event_start_date %}
-                <!-- Date & Time Chip -->
-                <div class="chip-badge bg-white/55 backdrop-blur-xl text-slate-800 border border-white/80 shadow-2xs max-w-full">
-                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-600 shrink-0"></i>
-                    <span class="font-medium whitespace-nowrap">{% if event.event_end_date %}{% if event.event_start_date|date:"Y-m-d" == event.event_end_date|date:"Y-m-d" %}{{ event.event_start_date|date:"d M Y" }} • {{ event.event_start_date|date:"h:i A" }} – {{ event.event_end_date|date:"h:i A" }} IST{% else %}{{ event.event_start_date|date:"d M Y, h:i A" }} – {{ event.event_end_date|date:"d M Y, h:i A" }} IST{% endif %}{% else %}{{ event.event_start_date|date:"d M Y" }} • {{ event.event_start_date|date:"h:i A" }} IST{% endif %}</span>
-                </div>
-                {% elif event.start_time %}
-                <div class="chip-badge bg-white/55 backdrop-blur-xl text-slate-800 border border-white/80 shadow-2xs max-w-full">
-                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-600 shrink-0"></i>
-                    <span class="font-medium whitespace-nowrap">{{ event.start_time|date:"d M Y" }} • {{ event.start_time|date:"h:i A" }} IST</span>
-                </div>
-                {% endif %}
+        <!-- Event Key Details Chips (Always Single Line, Auto-Adjusted Sizing) -->
+        <div id="eventChipsRow" class="pt-4 border-t border-white/40 flex flex-nowrap items-center justify-between gap-2 w-full min-w-0 overflow-hidden text-xs">
+            {% if event.venue %}
+            <!-- Location Chip -->
+            <div class="event-chip chip-badge bg-white/55 backdrop-blur-xl text-slate-800 border border-white/80 shadow-2xs shrink-0 whitespace-nowrap">
+                <i data-lucide="map-pin" class="event-chip-icon w-3.5 h-3.5 text-blue-600 shrink-0"></i>
+                <span class="font-medium whitespace-nowrap">{{ event.venue }}</span>
             </div>
+            {% endif %}
+            
+            {% if event.event_start_date %}
+            <!-- Date & Time Chip -->
+            <div class="event-chip chip-badge bg-white/55 backdrop-blur-xl text-slate-800 border border-white/80 shadow-2xs shrink-0 whitespace-nowrap">
+                <i data-lucide="calendar" class="event-chip-icon w-3.5 h-3.5 text-blue-600 shrink-0"></i>
+                <span class="font-medium whitespace-nowrap">{% if event.event_end_date %}{% if event.event_start_date|date:"Y-m-d" == event.event_end_date|date:"Y-m-d" %}{{ event.event_start_date|date:"d M Y" }} • {{ event.event_start_date|date:"h:i A" }} – {{ event.event_end_date|date:"h:i A" }} IST{% else %}{{ event.event_start_date|date:"d M Y, h:i A" }} – {{ event.event_end_date|date:"d M Y, h:i A" }} IST{% endif %}{% else %}{{ event.event_start_date|date:"d M Y" }} • {{ event.event_start_date|date:"h:i A" }} IST{% endif %}</span>
+            </div>
+            {% elif event.start_time %}
+            <div class="event-chip chip-badge bg-white/55 backdrop-blur-xl text-slate-800 border border-white/80 shadow-2xs shrink-0 whitespace-nowrap">
+                <i data-lucide="calendar" class="event-chip-icon w-3.5 h-3.5 text-blue-600 shrink-0"></i>
+                <span class="font-medium whitespace-nowrap">{{ event.start_time|date:"d M Y" }} • {{ event.start_time|date:"h:i A" }} IST</span>
+            </div>
+            {% endif %}
 
             <!-- Fee Badge -->
-            <div class="chip-badge {% if event.registration_fee == 0 %}bg-emerald-500/15 text-emerald-900 border border-emerald-500/30 font-bold{% else %}bg-blue-500/15 text-blue-900 border border-blue-500/30 font-bold{% endif %} backdrop-blur-xl shadow-2xs shrink-0">
-                <i data-lucide="ticket" class="w-3.5 h-3.5"></i>
+            <div class="event-chip chip-badge {% if event.registration_fee == 0 %}bg-emerald-500/15 text-emerald-900 border border-emerald-500/30 font-bold{% else %}bg-blue-500/15 text-blue-900 border border-blue-500/30 font-bold{% endif %} backdrop-blur-xl shadow-2xs shrink-0 whitespace-nowrap">
+                <i data-lucide="ticket" class="event-chip-icon w-3.5 h-3.5 shrink-0"></i>
                 {% if event.registration_fee == 0 %}
-                <span>Free Registration</span>
+                <span class="whitespace-nowrap">Free Registration</span>
                 {% else %}
-                <span>₹{{ event.registration_fee|floatformat:0 }} INR / pass</span>
+                <span class="whitespace-nowrap">₹{{ event.registration_fee|floatformat:0 }} INR / pass</span>
                 {% endif %}
             </div>
-
         </div>
     </div>
 
     <!-- 3. Form Body (Apple Clear Glass) -->
-    <div class="p-6 sm:p-8 space-y-6 bg-white/30 backdrop-blur-2xl">
+    <div class="px-4 py-5 sm:p-8 space-y-6 bg-white/30 backdrop-blur-2xl">
         
         <div class="flex items-center justify-between pb-2 border-b border-white/40">
             <div class="flex items-center gap-2">
@@ -719,11 +711,58 @@
                 el.style.fontSize = size + 'px';
             }
         }
-        fitEventTitle();
-        document.addEventListener('DOMContentLoaded', fitEventTitle);
-        window.addEventListener('resize', fitEventTitle);
+
+        function fitEventChips() {
+            const row = document.getElementById('eventChipsRow');
+            if (!row || !row.clientWidth) return;
+            const chips = row.querySelectorAll('.event-chip');
+            if (!chips.length) return;
+
+            let size = 12;
+            const minSize = 6.5;
+
+            function applyChipScale(s) {
+                const padY = Math.max(2, Math.round(s * 0.42 * 10) / 10);
+                const padX = Math.max(4, Math.round(s * 0.9 * 10) / 10);
+                const chipGap = Math.max(2.5, Math.round(s * 0.45 * 10) / 10);
+                const rowGap = Math.max(3, Math.round(s * 0.65 * 10) / 10);
+                const iconPx = Math.max(9, Math.round(s * 1.15));
+
+                row.style.gap = rowGap + 'px';
+                chips.forEach(ch => {
+                    ch.style.fontSize = s + 'px';
+                    ch.style.padding = padY + 'px ' + padX + 'px';
+                    ch.style.gap = chipGap + 'px';
+                    ch.style.borderRadius = Math.max(6, Math.round(s * 0.8)) + 'px';
+                    const icon = ch.querySelector('.event-chip-icon, svg');
+                    if (icon) {
+                        icon.style.width = iconPx + 'px';
+                        icon.style.height = iconPx + 'px';
+                    }
+                });
+            }
+
+            applyChipScale(size);
+            while (row.scrollWidth > row.clientWidth && size > minSize) {
+                size = Math.round((size - 0.25) * 100) / 100;
+                applyChipScale(size);
+            }
+        }
+
+        function fitAllHeader() {
+            fitEventTitle();
+            fitEventChips();
+        }
+
+        fitAllHeader();
+        document.addEventListener('DOMContentLoaded', () => {
+            fitAllHeader();
+            setTimeout(fitAllHeader, 50);
+        });
+        window.addEventListener('load', fitAllHeader);
+        window.addEventListener('resize', fitAllHeader);
         if (document.fonts && document.fonts.ready) {
-            document.fonts.ready.then(fitEventTitle);
+            document.fonts.ready.then(fitAllHeader);
         }
     })();
 </script>
