@@ -71,6 +71,10 @@ from apps.dashboard.views.scanner import (
 
 from apps.dashboard.views.accounts import (
     accounts_list_view,
+    account_invite_send_view,
+    account_invite_resend_view,
+    account_invite_delete_view,
+    account_invite_accept_view,
     account_create_view,
     account_edit_view,
     account_delete_view,

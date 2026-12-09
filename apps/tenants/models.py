@@ -1,6 +1,8 @@
 import secrets
+from datetime import timedelta
 from django.db import models
 from django.contrib.auth.models import User
+from django.utils import timezone
 
 class Tenant(models.Model):
     name = models.CharField(max_length=255)
@@ -66,3 +68,49 @@ class ApiKey(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.tenant.name})"
+
+
+class StaffInvitation(models.Model):
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name='staff_invitations')
+    email = models.EmailField(db_index=True)
+    role = models.CharField(
+        max_length=50,
+        default=UserTenantRole.ROLE_TYPE_1_LIMITED,
+        choices=UserTenantRole.ROLE_CHOICES,
+    )
+    token = models.CharField(max_length=64, unique=True, db_index=True)
+    invited_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='sent_staff_invitations',
+    )
+    is_accepted = models.BooleanField(default=False)
+    accepted_user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='accepted_staff_invitation',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def save(self, *args, **kwargs):
+        if not self.token:
+            self.token = secrets.token_urlsafe(32)
+        if not self.expires_at:
+            self.expires_at = timezone.now() + timedelta(days=7)
+        super().save(*args, **kwargs)
+
+    @property
+    def is_expired(self):
+        return timezone.now() > self.expires_at
+
+    def __str__(self):
+        status = 'Accepted' if self.is_accepted else ('Expired' if self.is_expired else 'Pending')
+        return f"{self.email} ({self.role}) [{status}]"
