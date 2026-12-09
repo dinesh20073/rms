@@ -3,8 +3,8 @@
 
 {% block header_title %}Ticket Scanner{% endblock %}
 
-{% block extra_head %}
-<!-- High-reliability QR scanning library -->
+{% block content %}
+<!-- High-reliability QR scanning library (inside content so instantSwitch loads it) -->
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 <style>
     /* =========================================================================
@@ -302,9 +302,6 @@
         animation: slideUpSheet 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 </style>
-{% endblock %}
-
-{% block content %}
 
 <!-- ========================================================================= -->
 <!-- SCANNER CONTAINER (CENTERED CONTROLS & CLEAR CENTER WITH BLUR SURROUND)   -->
@@ -510,6 +507,7 @@
 
 <!-- Camera & Scan Controller Script -->
 <script>
+(function() {
     let videoStream = null;
     let currentFacingMode = "environment";
     let isCameraActive = false;
@@ -522,7 +520,7 @@
     let availableVideoDevices = [];
     let currentDeviceIndex = 0;
 
-    document.addEventListener('DOMContentLoaded', async () => {
+    async function initScanner() {
         // Native BarcodeDetector check
         if ('BarcodeDetector' in window) {
             try {
@@ -531,9 +529,21 @@
                 barcodeDetector = null;
             }
         }
-
         // Enumerate video devices if available
         await enumerateCameras();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initScanner);
+    } else {
+        initScanner();
+    }
+
+    window.addEventListener('nizhal:pageSwapped', function(e) {
+        if (!window.location.pathname.includes('/scanner')) {
+            stopCamera();
+            isCameraActive = false;
+        }
     });
 
     window.addEventListener('resize', () => {
@@ -928,6 +938,14 @@
         }
         return cookieValue;
     }
+
+    // Expose handlers globally for inline onclick attributes
+    window.turnOnCamera = turnOnCamera;
+    window.turnOffCamera = turnOffCamera;
+    window.flipCamera = flipCamera;
+    window.closeResultSheet = closeResultSheet;
+    window.handleBackdropClick = handleBackdropClick;
+})();
 </script>
 
 {% endblock %}
