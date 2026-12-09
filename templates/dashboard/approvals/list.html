@@ -1,0 +1,157 @@
+{% extends 'dashboard_base.html' %}
+{% load static %}
+
+{% block header_title %}Admin Approvals{% endblock %}
+
+{% block content %}
+<div class="p-2.5 sm:p-4 lg:p-6 max-w-7xl mx-auto space-y-3 sm:space-y-4 pb-16 sm:pb-8">
+
+    <!-- Header Bar -->
+    <div class="google-card p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+            <h2 class="text-sm sm:text-base font-semibold font-display text-[#202124] flex items-center gap-2">
+                <i data-lucide="shield-alert" class="w-4 h-4 text-[#d93025]"></i>
+                <span>Action Approvals Queue</span>
+                <span class="{% if total_count > 0 %}bg-[#fce8e6] text-[#d93025] border-[#fad2cf]{% else %}bg-[#e6f4ea] text-[#137333] border-[#ceead6]{% endif %} border text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded">
+                    {{ total_count }} Pending
+                </span>
+            </h2>
+            <p class="text-[11px] text-[#5f6368] mt-0.5">
+                Limited and Partial accounts cannot delete directly. Every request log is automatically deleted once approved or rejected.
+            </p>
+        </div>
+    </div>
+
+    <!-- Pending Approval Requests List -->
+    <div class="google-card overflow-hidden p-0 flex flex-col">
+        <div class="p-3 bg-[#f8f9fa] border-b border-[#dadce0] flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-semibold text-[#202124]">Pending Delete / Action Requests ({{ total_count }})</div>
+            <div class="text-[11px] text-[#5f6368]">Logs clear automatically after decision</div>
+        </div>
+
+        {% if approval_requests %}
+        <!-- Mobile Card List (< 640px) -->
+        <div class="block sm:hidden divide-y divide-[#dadce0]">
+            {% for item in approval_requests %}
+            <div class="p-3 space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-xs font-semibold text-[#202124]">{{ item.req.title }}</div>
+                        {% if item.req.details %}
+                        <div class="text-[11px] text-[#5f6368] mt-0.5">{{ item.req.details }}</div>
+                        {% endif %}
+                    </div>
+                    <span class="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border {{ item.role_info.badge_bg }} {{ item.role_info.badge_text }} {{ item.role_info.badge_border }}">
+                        {{ item.role_info.short_name }}
+                    </span>
+                </div>
+
+                <div class="flex items-center justify-between text-[11px] text-[#5f6368]">
+                    <span>Requested by <strong class="text-[#202124]">@{{ item.req.requested_by.username }}</strong></span>
+                    <span class="font-mono text-[10px]">{{ item.req.created_at|date:"d M, h:i A" }}</span>
+                </div>
+
+                <div class="flex items-center gap-2 pt-1">
+                    <form method="POST" action="{% url 'dashboard-approval-action' item.req.id %}" class="flex-1 m-0 p-0">
+                        {% csrf_token %}
+                        <input type="hidden" name="decision" value="APPROVE">
+                        <button type="submit" onclick="return confirm('Approve and permanently execute: {{ item.req.title|escapejs }}?');" class="w-full py-1.5 px-3 text-xs font-semibold bg-[#137333] hover:bg-[#0d5626] text-white rounded transition flex items-center justify-center gap-1 cursor-pointer">
+                            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                            <span>Approve</span>
+                        </button>
+                    </form>
+                    <form method="POST" action="{% url 'dashboard-approval-action' item.req.id %}" class="flex-1 m-0 p-0">
+                        {% csrf_token %}
+                        <input type="hidden" name="decision" value="REJECT">
+                        <button type="submit" class="w-full py-1.5 px-3 text-xs font-semibold border border-[#fad2cf] bg-white hover:bg-[#fce8e6] text-[#d93025] rounded transition flex items-center justify-center gap-1 cursor-pointer">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            <span>Reject</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Desktop Table (>= 640px) -->
+        <div class="hidden sm:block overflow-x-auto">
+            <table class="google-table w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-[#f8f9fa] border-b border-[#dadce0] text-[11px] font-semibold uppercase tracking-wider text-[#5f6368]">
+                        <th class="py-2 px-3">Requested By</th>
+                        <th class="py-2 px-3">Action &amp; Target</th>
+                        <th class="py-2 px-3">Details</th>
+                        <th class="py-2 px-3">Requested Time</th>
+                        <th class="py-2 px-3 text-right">Decision</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-[#dadce0] text-xs">
+                    {% for item in approval_requests %}
+                    <tr class="hover:bg-[#f8f9fa] transition">
+                        <td class="py-2.5 px-3 whitespace-nowrap">
+                            <div class="flex items-center gap-2">
+                                <div class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0 {% if item.req.requester_role == 'EDITOR' %}bg-[#b06000]{% else %}bg-[#5f6368]{% endif %}">
+                                    {{ item.req.requested_by.username|slice:":1"|upper }}
+                                </div>
+                                <div>
+                                    <div class="font-semibold text-[#202124]">@{{ item.req.requested_by.username }}</div>
+                                    <span class="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-semibold border {{ item.role_info.badge_bg }} {{ item.role_info.badge_text }} {{ item.role_info.badge_border }}">
+                                        {{ item.role_info.name }}
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+
+                        <td class="py-2.5 px-3">
+                            <div class="font-semibold text-[#202124]">{{ item.req.title }}</div>
+                            <span class="inline-block text-[10px] font-mono text-[#5f6368] bg-[#f1f3f4] px-1.5 py-0.2 rounded border border-[#dadce0] mt-0.5">
+                                {{ item.req.action_type }}
+                            </span>
+                        </td>
+
+                        <td class="py-2.5 px-3 text-[#5f6368] max-w-xs break-words">
+                            {{ item.req.details|default:"—" }}
+                        </td>
+
+                        <td class="py-2.5 px-3 font-mono text-[11px] text-[#5f6368] whitespace-nowrap">
+                            {{ item.req.created_at|date:"d M Y, h:i A" }}
+                        </td>
+
+                        <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1.5">
+                                <form method="POST" action="{% url 'dashboard-approval-action' item.req.id %}" class="inline m-0 p-0">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="decision" value="APPROVE">
+                                    <button type="submit" onclick="return confirm('Approve and execute: {{ item.req.title|escapejs }}?');" class="px-2.5 py-1 text-xs font-semibold bg-[#137333] hover:bg-[#0d5626] text-white rounded transition inline-flex items-center gap-1 cursor-pointer">
+                                        <i data-lucide="check" class="w-3 h-3"></i>
+                                        <span>Approve</span>
+                                    </button>
+                                </form>
+
+                                <form method="POST" action="{% url 'dashboard-approval-action' item.req.id %}" class="inline m-0 p-0">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="decision" value="REJECT">
+                                    <button type="submit" class="px-2.5 py-1 text-xs font-semibold border border-[#fad2cf] bg-white hover:bg-[#fce8e6] text-[#d93025] rounded transition inline-flex items-center gap-1 cursor-pointer">
+                                        <i data-lucide="x" class="w-3 h-3"></i>
+                                        <span>Reject</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% else %}
+        <div class="p-10 text-center text-[#5f6368]">
+            <i data-lucide="check-circle-2" class="w-8 h-8 text-[#137333] mx-auto mb-2"></i>
+            <div class="font-semibold text-xs text-[#202124]">No Pending Approval Requests</div>
+            <div class="text-[11px] mt-0.5">All delete/action requests from Limited and Partial accounts have been reviewed.</div>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

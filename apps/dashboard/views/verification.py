@@ -7,6 +7,7 @@ from apps.verification.models import Verification
 from apps.verification.engine import VerificationEngine
 from apps.audit.services import log_audit_event
 from apps.dashboard.views.overview import get_current_tenant
+from apps.dashboard.views.approvals import request_admin_approval_if_needed
 
 
 @login_required(login_url='login')
@@ -50,6 +51,15 @@ def delete_payment_image_view(request, verification_id):
     tenant = get_current_tenant(request)
     verification = get_object_or_404(Verification, id=verification_id, order__registration__event__tenant=tenant)
     order = verification.order
+    if request_admin_approval_if_needed(
+        request,
+        tenant,
+        'DELETE_PAYMENT_IMAGE',
+        f"Delete Payment Proof Image ({order.order_code if order else verification.id})",
+        details=f"Verification #{verification.id}",
+        payload={'verification_id': verification.id},
+    ):
+        return redirect(request.META.get('HTTP_REFERER', 'dashboard-verification-queue'))
     deleted = False
 
     if verification.evidence:
@@ -119,6 +129,15 @@ def verification_action_view(request, verification_id):
         messages.warning(request, f"Order {verification.order.order_code} has been marked as Not Received.")
     elif action == 'DELETE':
         order_code = verification.order.order_code
+        if request_admin_approval_if_needed(
+            request,
+            tenant,
+            'DELETE_VERIFICATION',
+            f"Delete Verification Log ({order_code})",
+            details=f"Verification #{verification.id} • Decision: {verification.decision}",
+            payload={'verification_id': verification.id},
+        ):
+            return redirect('dashboard-verification-queue')
         log_audit_event(
             action='VERIFICATION_LOG_DELETED',
             reference_id=order_code,
@@ -130,6 +149,15 @@ def verification_action_view(request, verification_id):
         messages.success(request, f"Verification log for order {order_code} has been deleted.")
     elif action == 'DELETE_IMAGE':
         order = verification.order
+        if request_admin_approval_if_needed(
+            request,
+            tenant,
+            'DELETE_PAYMENT_IMAGE',
+            f"Delete Payment Proof Image ({order.order_code if order else verification.id})",
+            details=f"Verification #{verification.id}",
+            payload={'verification_id': verification.id},
+        ):
+            return redirect('dashboard-verification-queue')
         deleted = False
         if verification.evidence:
             if verification.evidence.screenshot:
@@ -211,6 +239,15 @@ def verification_bulk_action_view(request):
             VerificationEngine.manual_reject(v.order, reviewer_user=user, notes=notes or 'Rejected by Admin')
         messages.warning(request, f"Successfully marked {count} order(s) as Not Received.")
     elif action == 'DELETE':
+        if request_admin_approval_if_needed(
+            request,
+            tenant,
+            'DELETE_VERIFICATIONS_BULK',
+            f"Delete {count} Verification Log(s)",
+            details=", ".join([v.order.order_code for v in verifications[:8]]) + ("..." if count > 8 else ""),
+            payload={'verification_ids': [v.id for v in verifications]},
+        ):
+            return redirect('dashboard-verification-queue')
         for v in verifications:
             log_audit_event(
                 action='VERIFICATION_LOG_DELETED',
@@ -222,6 +259,15 @@ def verification_bulk_action_view(request):
             v.delete()
         messages.success(request, f"Successfully deleted {count} verification log(s).")
     elif action == 'DELETE_IMAGE':
+        if request_admin_approval_if_needed(
+            request,
+            tenant,
+            'DELETE_PAYMENT_IMAGES_BULK',
+            f"Bulk Delete Payment Proof Images ({count} verification(s))",
+            details=", ".join([v.order.order_code for v in verifications[:8]]) + ("..." if count > 8 else ""),
+            payload={'verification_ids': [v.id for v in verifications]},
+        ):
+            return redirect('dashboard-verification-queue')
         deleted_count = 0
         for v in verifications:
             if v.evidence and (v.evidence.image_base64 or v.evidence.screenshot):

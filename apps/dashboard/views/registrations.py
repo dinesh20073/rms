@@ -10,6 +10,7 @@ from apps.registrations.models import Registration
 from django.db.models import Prefetch
 from apps.verification.models import PaymentEvidence
 from apps.dashboard.views.overview import get_current_tenant, filter_registrations_queryset
+from apps.dashboard.views.approvals import request_admin_approval_if_needed
 
 
 @login_required(login_url='login')
@@ -148,6 +149,15 @@ def change_registration_status_view(request, registration_code):
             log_audit_event('REGISTRATION_FAILED', registration.registration_code, {}, tenant=tenant, actor=user.username if user else 'Admin')
         messages.warning(request, f"Registration {registration.registration_code} ({registration.customer.name}) marked as Failed.")
     elif target_status == 'DELETE_IMAGE':
+        if request_admin_approval_if_needed(
+            request,
+            tenant,
+            'DELETE_REG_IMAGES',
+            f"Delete Payment Proof Image ({registration.registration_code})",
+            details=f"Attendee: {registration.customer.name} • Event: {registration.event.title}",
+            payload={'reg_codes': [registration.registration_code]},
+        ):
+            return redirect(request.META.get('HTTP_REFERER', 'dashboard-registrations-list'))
         deleted = False
         if hasattr(registration, 'order') and registration.order:
             for ev in PaymentEvidence.objects.filter(order=registration.order):
@@ -256,6 +266,15 @@ def registration_bulk_action_view(request):
         messages.warning(request, f"Successfully marked {count} registration(s) as Not Received (Failed).")
 
     elif action == 'DELETE_IMAGE':
+        if request_admin_approval_if_needed(
+            request,
+            tenant,
+            'DELETE_REG_IMAGES',
+            f"Bulk Delete Payment Proof Images ({count} record(s))",
+            details=", ".join([r.registration_code for r in registrations[:10]]) + ("..." if count > 10 else ""),
+            payload={'reg_codes': [r.registration_code for r in registrations]},
+        ):
+            return redirect(request.META.get('HTTP_REFERER', 'dashboard-registrations-list'))
         deleted_count = 0
         for reg in registrations:
             if hasattr(reg, 'order') and reg.order:
@@ -280,6 +299,15 @@ def registration_bulk_action_view(request):
         messages.success(request, f"Successfully purged payment proof images for {deleted_count} record(s).")
 
     elif action == 'DELETE':
+        if request_admin_approval_if_needed(
+            request,
+            tenant,
+            'DELETE_REGISTRATIONS',
+            f"Delete {count} Registration Record(s)",
+            details=", ".join([f"{r.registration_code} ({r.customer.name})" for r in registrations[:8]]) + ("..." if count > 8 else ""),
+            payload={'reg_codes': [r.registration_code for r in registrations]},
+        ):
+            return redirect(request.META.get('HTTP_REFERER', 'dashboard-registrations-list'))
         for reg in registrations:
             log_audit_event(
                 action='REGISTRATION_DELETED',

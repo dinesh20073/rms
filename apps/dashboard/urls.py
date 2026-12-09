@@ -54,4 +54,6 @@ urlpatterns = [
     path('accounts/create/', views.account_create_view, name='dashboard-account-create'),
     path('accounts/<int:user_id>/edit/', views.account_edit_view, name='dashboard-account-edit'),
     path('accounts/<int:user_id>/delete/', views.account_delete_view, name='dashboard-account-delete'),
+    path('approvals/', views.approvals_list_view, name='dashboard-approvals-list'),
+    path('approvals/<int:request_id>/action/', views.approval_action_view, name='dashboard-approval-action'),
 ]

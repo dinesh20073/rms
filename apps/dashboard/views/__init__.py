@@ -79,3 +79,8 @@ from apps.dashboard.views.accounts import (
     account_edit_view,
     account_delete_view,
 )
+
+from apps.dashboard.views.approvals import (
+    approvals_list_view,
+    approval_action_view,
+)

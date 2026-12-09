@@ -7,7 +7,7 @@ from django.db.models import Count, Q
 from apps.registrations.models import Registration
 from apps.notifications.models import EmailLog
 from apps.dashboard.views.overview import get_current_tenant
-from apps.dashboard.permissions import admin_required
+from apps.dashboard.views.approvals import request_admin_approval_if_needed
 
 
 @login_required(login_url='login')
@@ -183,18 +183,37 @@ def email_preview_view(request, email_id):
 
 
 @login_required(login_url='login')
-@admin_required
 def clear_email_logs_view(request):
     if request.method == 'POST':
         tenant = get_current_tenant(request)
         status_filter = request.POST.get('status', '').strip()
-        
+
         qs = EmailLog.objects.filter(tenant=tenant)
         if status_filter in ['SENT', 'SIMULATED', 'FAILED']:
             qs = qs.filter(status=status_filter)
+            target_count = qs.count()
+            if request_admin_approval_if_needed(
+                request,
+                tenant,
+                'CLEAR_EMAIL_LOGS',
+                f"Empty {status_filter.lower()} Email Logs ({target_count})",
+                details=f"Filter: {status_filter}",
+                payload={'status_filter': status_filter},
+            ):
+                return redirect('dashboard-email-logs')
             count, _ = qs.delete()
             messages.success(request, f"Successfully emptied {count} {status_filter.lower()} email log(s).")
         else:
+            target_count = qs.count()
+            if request_admin_approval_if_needed(
+                request,
+                tenant,
+                'CLEAR_EMAIL_LOGS',
+                f"Empty All Email Logs ({target_count})",
+                details="All email log entries",
+                payload={'status_filter': ''},
+            ):
+                return redirect('dashboard-email-logs')
             count, _ = qs.delete()
             messages.success(request, f"Successfully emptied all {count} email log(s).")
             
@@ -202,12 +221,20 @@ def clear_email_logs_view(request):
 
 
 @login_required(login_url='login')
-@admin_required
 def delete_email_log_view(request, email_id):
     if request.method == 'POST':
         tenant = get_current_tenant(request)
         email_log = get_object_or_404(EmailLog, id=email_id, tenant=tenant)
         recipient = email_log.recipient_email
+        if request_admin_approval_if_needed(
+            request,
+            tenant,
+            'DELETE_EMAIL_LOG',
+            f"Delete Email Log ({recipient})",
+            details=f"Subject: {email_log.subject} • Status: {email_log.status}",
+            payload={'email_id': email_log.id},
+        ):
+            return redirect('dashboard-email-logs')
         email_log.delete()
         messages.success(request, f"Deleted email log for {recipient}.")
     return redirect('dashboard-email-logs')

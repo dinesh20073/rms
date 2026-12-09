@@ -10,6 +10,7 @@ from apps.forms_builder.models import Form, FormField
 from apps.audit.services import log_audit_event
 from apps.dashboard.views.overview import get_current_tenant
 from apps.dashboard.permissions import editor_required
+from apps.dashboard.views.approvals import request_admin_approval_if_needed
 
 
 @login_required(login_url='login')
@@ -80,16 +81,45 @@ def form_builder_view(request, event_id):
 
         elif action == 'delete_field':
             field_id = request.POST.get('field_id')
-            FormField.objects.filter(id=field_id, form=form_obj).delete()
+            field = FormField.objects.filter(id=field_id, form=form_obj).first()
+            if field and request_admin_approval_if_needed(
+                request,
+                tenant,
+                'DELETE_FORM_FIELD',
+                f"Delete Form Question: '{field.label}' ({event.title})",
+                details=f"Event: {event.event_code}",
+                payload={'event_id': event.id, 'field_id': field.id},
+            ):
+                return redirect('dashboard-event-form', event_id=event.id)
+            if field:
+                field.delete()
             messages.info(request, "Field removed from form.")
             return redirect('dashboard-event-form', event_id=event.id)
 
         elif action == 'clear_form':
+            if request_admin_approval_if_needed(
+                request,
+                tenant,
+                'CLEAR_FORM_FIELDS',
+                f"Clear All Form Questions ({event.title})",
+                details=f"Event: {event.event_code} • {form_obj.fields.count()} field(s)",
+                payload={'event_id': event.id},
+            ):
+                return redirect('dashboard-event-form', event_id=event.id)
             form_obj.fields.all().delete()
             messages.info(request, "All questions cleared from form.")
             return redirect('dashboard-event-form', event_id=event.id)
 
         elif action == 'reset_defaults':
+            if request_admin_approval_if_needed(
+                request,
+                tenant,
+                'RESET_FORM_FIELDS',
+                f"Reset Form Questions to Default ({event.title})",
+                details=f"Event: {event.event_code} • Replaces {form_obj.fields.count()} existing field(s)",
+                payload={'event_id': event.id},
+            ):
+                return redirect('dashboard-event-form', event_id=event.id)
             form_obj.fields.all().delete()
             form_obj.create_default_fields()
             messages.success(request, "Reset form to standard default questions.")

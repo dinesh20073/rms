@@ -10,7 +10,8 @@ from apps.events.models import Event
 from apps.forms_builder.models import Form
 from apps.audit.services import log_audit_event
 from apps.dashboard.views.overview import get_current_tenant
-from apps.dashboard.permissions import editor_required, admin_required
+from apps.dashboard.permissions import editor_required
+from apps.dashboard.views.approvals import request_admin_approval_if_needed
 
 
 @login_required(login_url='login')
@@ -331,12 +332,21 @@ def edit_event_view(request, event_id):
 
 
 @login_required(login_url='login')
-@admin_required
 def delete_event_view(request, event_id):
     tenant = get_current_tenant(request)
     event = get_object_or_404(Event, id=event_id, tenant=tenant)
 
     if request.method == 'POST':
+        if request_admin_approval_if_needed(
+            request,
+            tenant,
+            'DELETE_EVENT',
+            f"Delete Event: {event.title} ({event.event_code})",
+            details=f"Event ID #{event.id} • {event.registrations.count()} registration(s)",
+            payload={'event_id': event.id},
+        ):
+            return redirect('dashboard-events-list')
+
         title = event.title
         event_code = event.event_code
         log_audit_event(

@@ -114,3 +114,24 @@ class StaffInvitation(models.Model):
     def __str__(self):
         status = 'Accepted' if self.is_accepted else ('Expired' if self.is_expired else 'Pending')
         return f"{self.email} ({self.role}) [{status}]"
+
+
+class ActionApprovalRequest(models.Model):
+    """
+    Stores pending delete/destructive action requests submitted by Limited or Partial
+    accounts. Every request log is deleted immediately once Approved or Rejected by an Admin.
+    """
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name='approval_requests')
+    requested_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='submitted_approval_requests')
+    requester_role = models.CharField(max_length=50, default=UserTenantRole.ROLE_TYPE_1_LIMITED)
+    action_type = models.CharField(max_length=64, db_index=True)
+    title = models.CharField(max_length=255)
+    details = models.TextField(blank=True)
+    payload = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.title} (by {self.requested_by.username})"

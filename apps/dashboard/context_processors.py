@@ -1,9 +1,10 @@
 import time
 from django.conf import settings
-from apps.tenants.models import Tenant
+from apps.tenants.models import Tenant, ActionApprovalRequest
 from apps.verification.models import Verification
 
 _REVIEW_COUNT_CACHE = {}  # {tenant_id: (count, timestamp)}
+_APPROVAL_COUNT_CACHE = {}  # {tenant_id: (count, timestamp)}
 _TENANTS_CACHE = ([], 0)  # (all_tenants, timestamp)
 
 def global_context(request):
@@ -24,12 +25,13 @@ def global_context(request):
             'all_tenants': [],
             'current_tenant': None,
             'pending_reviews_count': 0,
+            'pending_approvals_count': 0,
         })
         return base_ctx
 
     try:
         now = time.monotonic()
-        global _TENANTS_CACHE, _REVIEW_COUNT_CACHE
+        global _TENANTS_CACHE, _REVIEW_COUNT_CACHE, _APPROVAL_COUNT_CACHE
 
         # 1. Tenant lookup with 120s cache
         tenants_list, tenants_time = _TENANTS_CACHE
@@ -81,10 +83,22 @@ def global_context(request):
             is_role_editor = user_has_role(request.user, ROLE_EDITOR, current_tenant)
             is_role_limited = user_has_role(request.user, ROLE_LIMITED, current_tenant)
 
+        # 4. Pending approvals count for Admin
+        pending_approvals_count = 0
+        if is_role_admin and current_tenant:
+            t_id = current_tenant.id
+            cached_app_count, app_time = _APPROVAL_COUNT_CACHE.get(t_id, (None, 0))
+            if cached_app_count is not None and (now - app_time < 15):
+                pending_approvals_count = cached_app_count
+            else:
+                pending_approvals_count = ActionApprovalRequest.objects.filter(tenant=current_tenant).count()
+                _APPROVAL_COUNT_CACHE[t_id] = (pending_approvals_count, now)
+
         base_ctx.update({
             'all_tenants': all_tenants,
             'current_tenant': current_tenant,
             'pending_reviews_count': pending_reviews_count,
+            'pending_approvals_count': pending_approvals_count,
             'user_role': user_role,
             'user_role_info': user_role_info,
             'user_role_name': user_role_info.get('name', 'Staff'),

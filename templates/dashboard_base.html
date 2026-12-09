@@ -348,8 +348,14 @@
                     <i class="bi bi-database"></i>
                 </a>
 
-                <!-- 8. Accounts & Access Rules (Full Access Only) -->
+                <!-- 8. Admin Approvals & Accounts (Full Access Only) -->
                 {% if is_role_admin %}
+                <a href="{% url 'dashboard-approvals-list' %}" class="pc-sidebar-link relative {% if 'approval' in request.resolver_match.url_name %}active{% endif %}" title="Admin Approvals ({{ pending_approvals_count|default:0 }})">
+                    <i class="bi bi-check2-square text-[#d93025]"></i>
+                    {% if pending_approvals_count > 0 %}
+                    <span class="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-[#d93025] border border-white"></span>
+                    {% endif %}
+                </a>
                 <a href="{% url 'dashboard-accounts-list' %}" class="pc-sidebar-link {% if 'account' in request.resolver_match.url_name %}active{% endif %}" title="Accounts & Access Rules">
                     <i class="bi bi-people-fill text-[#1a73e8]"></i>
                 </a>
@@ -430,6 +436,15 @@
                 <span>Attendee Database</span>
             </a>
             {% if is_role_admin %}
+            <a href="{% url 'dashboard-approvals-list' %}" class="mobile-drawer-link {% if 'approval' in request.resolver_match.url_name %}active{% endif %}">
+                <i class="bi bi-check2-square text-[#d93025]"></i>
+                <span class="flex-1 font-semibold">Admin Approvals</span>
+                {% if pending_approvals_count > 0 %}
+                <span class="px-1.5 py-0.5 text-[10px] font-bold bg-[#fce8e6] text-[#d93025] border border-[#fad2cf]">
+                    {{ pending_approvals_count }}
+                </span>
+                {% endif %}
+            </a>
             <a href="{% url 'dashboard-accounts-list' %}" class="mobile-drawer-link {% if 'account' in request.resolver_match.url_name %}active{% endif %}">
                 <i class="bi bi-people-fill text-[#1a73e8]"></i>
                 <span class="flex-1 font-semibold">Accounts & Roles</span>
