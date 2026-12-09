@@ -38,7 +38,7 @@
                 {{ event.title }}
             </h1>
 
-            <p class="text-base text-slate-700 font-medium leading-relaxed whitespace-pre-line">{{ closed_reason.message|default:"Registrations for this event are no longer accepting new responses." }}</p>
+            <p class="text-base text-slate-700 font-medium leading-relaxed" style="white-space: pre-line;">{{ closed_reason.message|default:"Registrations for this event are no longer accepting new responses." }}</p>
 
             {% if closed_reason.code == 'NOT_STARTED' and closed_reason.deadline %}
             <div class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900/5 border border-slate-900/10 text-xs font-mono font-bold text-slate-800 mt-2">

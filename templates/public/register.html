@@ -29,6 +29,27 @@
     .public-input-group.has-error .public-input-icon {
         color: #e11d48 !important;
     }
+    .event-overview-card {
+        padding: 24px 16px 20px 16px !important;
+    }
+    .form-body-card {
+        padding: 20px 16px 24px 16px !important;
+    }
+    @media (min-width: 640px) {
+        .event-overview-card,
+        .form-body-card {
+            padding: 32px !important;
+        }
+    }
+    .event-desc-pre {
+        white-space: pre-line !important;
+    }
+    #eventChipsRow {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+    }
 </style>
 <div class="w-full public-card">
 
@@ -42,12 +63,12 @@
     </div>
 
     <!-- 2. Event Overview Card (Apple Clear Glass) -->
-    <div class="px-4 py-5 sm:p-8 bg-white/40 backdrop-blur-2xl border-b border-white/50 space-y-4">
+    <div class="event-overview-card p-6 sm:p-8 bg-white/40 backdrop-blur-2xl border-b border-white/50 space-y-4">
         <div class="w-full min-w-0">
             <h1 id="eventTitleHeading" class="w-full block font-bold font-display text-slate-900 tracking-tight leading-tight whitespace-nowrap" style="font-size: clamp(13px, 5vw, 30px);">
                 {{ event.title }}
             </h1>
-            <p class="text-xs sm:text-sm text-slate-700 mt-2 leading-relaxed break-words whitespace-pre-line">{{ event.description|default:"Fill in your details below to register and secure your official digital entrance pass." }}</p>
+            <p class="event-desc-pre text-xs sm:text-sm text-slate-700 mt-2.5 leading-relaxed break-words">{{ event.description|default:"Fill in your details below to register and secure your official digital entrance pass." }}</p>
         </div>
 
         <!-- Event Key Details Chips (Always Single Line, Auto-Adjusted Sizing) -->
@@ -86,7 +107,7 @@
     </div>
 
     <!-- 3. Form Body (Apple Clear Glass) -->
-    <div class="px-4 py-5 sm:p-8 space-y-6 bg-white/30 backdrop-blur-2xl">
+    <div class="form-body-card p-6 sm:p-8 space-y-6 bg-white/30 backdrop-blur-2xl">
         
         <div class="flex items-center justify-between pb-2 border-b border-white/40">
             <div class="flex items-center gap-2">
