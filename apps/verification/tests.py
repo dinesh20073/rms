@@ -86,25 +86,28 @@ class AdminTransactionEmailAlertTests(TestCase):
         self.assertIn('background-color: #2563eb', html_body)
 
         action_urls = re.findall(r'/dashboard/verification/email-action/[^/"]+/', html_body)
-        proof_urls = re.findall(r'/dashboard/verification/email-proof/[^/"]+/', html_body)
+        proof_urls_in_email = re.findall(r'/dashboard/verification/email-proof/[^/"]+/', html_body)
         self.assertEqual(len(action_urls), 1)
-        self.assertEqual(len(proof_urls), 1)
+        self.assertEqual(len(proof_urls_in_email), 0)
+        self.assertNotIn('verification-queue', html_body)
 
         review_path = action_urls[0]
-        proof_path = proof_urls[0]
 
-        # Signed proof image preview succeeds
-        proof_resp = self.client.get(proof_path, HTTP_HOST='admin.nizhalcommunity.in')
-        self.assertEqual(proof_resp.status_code, 200)
-        self.assertEqual(proof_resp['Content-Type'], 'image/png')
-
-        # GET confirmation page does not mutate verification decision
+        # GET confirmation page renders both Approve and Decline buttons plus proof preview without mutating
         get_resp = self.client.get(review_path, HTTP_HOST='admin.nizhalcommunity.in')
         self.assertEqual(get_resp.status_code, 200)
         self.assertIn(b'Approve / Decline Transaction', get_resp.content)
         self.assertIn(b'Approve Transaction', get_resp.content)
         self.assertIn(b'Decline Transaction', get_resp.content)
         self.assertNotIn(b'staff', get_resp.content.lower())
+
+        page_html = get_resp.content.decode('utf-8')
+        proof_urls = re.findall(r'/dashboard/verification/email-proof/[^/"]+/', page_html)
+        self.assertGreaterEqual(len(proof_urls), 1)
+        proof_resp = self.client.get(proof_urls[0], HTTP_HOST='admin.nizhalcommunity.in')
+        self.assertEqual(proof_resp.status_code, 200)
+        self.assertEqual(proof_resp['Content-Type'], 'image/png')
+
         verification.refresh_from_db()
         self.assertEqual(verification.decision, 'MANUAL_REVIEW')
 

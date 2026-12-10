@@ -92,6 +92,23 @@ def resend_email_log_view(request, email_id):
                 email_log.save(update_fields=['body_html'])
             except Exception:
                 pass
+    elif email_log.event_type == 'MANUAL_REVIEW_ALERT':
+        import re
+        match = re.search(r'\((ORD-[A-Za-z0-9-]+)\)', email_log.subject or '')
+        if match:
+            from apps.payments.models import Order
+            from apps.notifications.services import build_admin_transaction_alert_html
+            order = Order.objects.select_related('registration', 'registration__customer', 'registration__event').filter(
+                order_code=match.group(1),
+                registration__event__tenant=tenant,
+            ).first()
+            if order and order.registration:
+                try:
+                    fresh_html, _, _, _, _ = build_admin_transaction_alert_html(order.registration, request=request)
+                    email_log.body_html = fresh_html
+                    email_log.save(update_fields=['body_html'])
+                except Exception:
+                    pass
 
     has_creds = bool(getattr(settings, 'EMAIL_HOST_USER', None) and getattr(settings, 'EMAIL_HOST_PASSWORD', None))
     backend = getattr(settings, 'EMAIL_BACKEND', '')

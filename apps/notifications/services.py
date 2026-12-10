@@ -678,11 +678,8 @@ def get_admin_base_url(request=None):
     return getattr(settings, 'ADMIN_WEB_URL', 'https://admin.nizhalcommunity.in').rstrip('/')
 
 
-def send_admin_transaction_alert_email(registration, verification=None, request=None):
-    """
-    Sends an admin alert email to Nizhal's mail ID from Nizhal's mail ID whenever
-    a registration payment transaction is submitted for approval or decline.
-    """
+def build_admin_transaction_alert_html(registration, verification=None, request=None):
+    """Builds the context and rendered HTML for the Nizhal transaction approval alert email."""
     customer = registration.customer
     event = registration.event
     order = getattr(registration, 'order', None)
@@ -691,7 +688,6 @@ def send_admin_transaction_alert_email(registration, verification=None, request=
 
     order_code = order.order_code if order else registration.registration_code
     amount_val = order.amount if order else registration.amount
-    from_email, nizhal_email = get_nizhal_alert_addresses()
     admin_base = get_admin_base_url(request=request)
 
     responses = registration.form_responses or {}
@@ -702,25 +698,15 @@ def send_admin_transaction_alert_email(registration, verification=None, request=
         ticket_count = 1
 
     review_url = f"{admin_base}/dashboard/verification-queue/"
-    approve_url = review_url
-    decline_url = review_url
-    proof_url = ''
     if verification is not None:
         review_token = build_verification_email_token(verification.id, order_code, 'REVIEW')
         review_url = f"{admin_base}/dashboard/verification/email-action/{review_token}/"
-        approve_url = review_url
-        decline_url = review_url
-        evidence = getattr(verification, 'evidence', None)
-        if evidence is not None and evidence.has_image:
-            proof_token = build_verification_proof_token(evidence.id, order_code)
-            proof_url = f"{admin_base}/dashboard/verification/email-proof/{proof_token}/"
 
     queue_url = f"{admin_base}/dashboard/verification-queue/"
     submitted_at = timezone.localtime(
         verification.created_at if verification and getattr(verification, 'created_at', None) else timezone.now()
     )
 
-    subject = f"Transaction Review Required: ₹{amount_val:.0f} • {customer.name} ({order_code})"
     email_context = {
         'registration': registration,
         'customer': customer,
@@ -732,13 +718,27 @@ def send_admin_transaction_alert_email(registration, verification=None, request=
         'ticket_count': ticket_count,
         'banner_src': BANNER_WEB_URL,
         'review_url': review_url,
-        'approve_url': approve_url,
-        'decline_url': decline_url,
+        'approve_url': review_url,
         'queue_url': queue_url,
-        'proof_url': proof_url,
         'submitted_at': submitted_at,
     }
     email_html = render_to_string('emails/admin_transaction_alert.html', email_context)
+    return email_html, order_code, amount_val, review_url, queue_url
+
+
+def send_admin_transaction_alert_email(registration, verification=None, request=None):
+    """
+    Sends an admin alert email to Nizhal's mail ID from Nizhal's mail ID whenever
+    a registration payment transaction is submitted for approval or decline.
+    """
+    customer = registration.customer
+    event = registration.event
+    from_email, nizhal_email = get_nizhal_alert_addresses()
+    email_html, order_code, amount_val, review_url, queue_url = build_admin_transaction_alert_html(
+        registration, verification=verification, request=request
+    )
+
+    subject = f"Transaction Review Required: ₹{amount_val:.0f} • {customer.name} ({order_code})"
 
     plain_body = (
         f"New registration payment awaits review for {event.title}.\n"
