@@ -148,8 +148,8 @@
             {% else %}
             <!-- Confirmation Summary -->
             <div style="text-align: center; margin-bottom: 16px;">
-                <span style="display: inline-block; padding: 5px 14px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; {% if selected_action == 'APPROVE' %}background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0;{% else %}background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca;{% endif %}">
-                    {% if selected_action == 'APPROVE' %}Confirm Payment Approval{% else %}Confirm Payment Decline{% endif %}
+                <span style="display: inline-block; padding: 5px 14px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; {% if selected_action == 'APPROVE' %}background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0;{% elif selected_action == 'REJECT' %}background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca;{% else %}background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;{% endif %}">
+                    {% if selected_action == 'APPROVE' %}Confirm Payment Approval{% elif selected_action == 'REJECT' %}Confirm Payment Decline{% else %}Approve / Decline Transaction{% endif %}
                 </span>
             </div>
 
@@ -203,7 +203,7 @@
                     <label for="id_notes" style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 6px;">
                         Review Note {% if selected_action == 'REJECT' %}(included in decline email){% else %}(optional){% endif %}
                     </label>
-                    <input id="id_notes" type="text" name="notes" class="clean-input" placeholder="{% if selected_action == 'APPROVE' %}e.g., Verified in bank statement{% else %}e.g., Payment not received in bank statement{% endif %}">
+                    <input id="id_notes" type="text" name="notes" class="clean-input" placeholder="{% if selected_action == 'APPROVE' %}e.g., Verified in bank statement{% elif selected_action == 'REJECT' %}e.g., Payment not received in bank statement{% else %}e.g., Verified in bank statement or reason if declined{% endif %}">
                 </div>
 
                 <div style="display: flex; flex-wrap: wrap; gap: 10px;">
@@ -214,12 +214,19 @@
                     <button type="submit" name="action" value="REJECT" class="btn-decline">
                         Decline Instead
                     </button>
-                    {% else %}
+                    {% elif selected_action == 'REJECT' %}
                     <button type="submit" name="action" value="REJECT" class="btn-decline" style="flex: 1;">
                         &#10005; Confirm Decline
                     </button>
                     <button type="submit" name="action" value="APPROVE" class="btn-approve">
                         Approve Instead
+                    </button>
+                    {% else %}
+                    <button type="submit" name="action" value="APPROVE" class="btn-approve" style="flex: 1;">
+                        &#10003; Approve Transaction
+                    </button>
+                    <button type="submit" name="action" value="REJECT" class="btn-decline" style="flex: 1;">
+                        &#10005; Decline Transaction
                     </button>
                     {% endif %}
                 </div>

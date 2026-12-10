@@ -387,8 +387,8 @@ def verification_email_action_view(request, token):
     vid = payload.get('vid')
     oid = payload.get('oid')
     token_action = payload.get('action')
-    if token_action not in ('APPROVE', 'REJECT'):
-        token_action = 'APPROVE'
+    if token_action not in ('APPROVE', 'REJECT', 'REVIEW'):
+        token_action = 'REVIEW'
 
     verification = Verification.objects.select_related(
         'order',
@@ -430,9 +430,9 @@ def verification_email_action_view(request, token):
         return render(request, 'dashboard/verification/email_action.html', context)
 
     if request.method == 'POST':
-        chosen_action = request.POST.get('action') or token_action
+        chosen_action = request.POST.get('action')
         if chosen_action not in ('APPROVE', 'REJECT'):
-            chosen_action = token_action
+            chosen_action = token_action if token_action in ('APPROVE', 'REJECT') else 'APPROVE'
         notes = request.POST.get('notes', '').strip()
         reviewer = request.user if request.user.is_authenticated else None
 

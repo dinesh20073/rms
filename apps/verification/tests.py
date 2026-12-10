@@ -82,13 +82,15 @@ class AdminTransactionEmailAlertTests(TestCase):
 
         html_body = alert.alternatives[0][0]
         self.assertNotIn('staff', html_body.lower())
+        self.assertIn('Approve / Decline Transaction', html_body)
+        self.assertIn('background-color: #2563eb', html_body)
 
         action_urls = re.findall(r'/dashboard/verification/email-action/[^/"]+/', html_body)
         proof_urls = re.findall(r'/dashboard/verification/email-proof/[^/"]+/', html_body)
-        self.assertGreaterEqual(len(action_urls), 2)
+        self.assertEqual(len(action_urls), 1)
         self.assertEqual(len(proof_urls), 1)
 
-        approve_path, decline_path = action_urls[0], action_urls[1]
+        review_path = action_urls[0]
         proof_path = proof_urls[0]
 
         # Signed proof image preview succeeds
@@ -97,8 +99,11 @@ class AdminTransactionEmailAlertTests(TestCase):
         self.assertEqual(proof_resp['Content-Type'], 'image/png')
 
         # GET confirmation page does not mutate verification decision
-        get_resp = self.client.get(approve_path, HTTP_HOST='admin.nizhalcommunity.in')
+        get_resp = self.client.get(review_path, HTTP_HOST='admin.nizhalcommunity.in')
         self.assertEqual(get_resp.status_code, 200)
+        self.assertIn(b'Approve / Decline Transaction', get_resp.content)
+        self.assertIn(b'Approve Transaction', get_resp.content)
+        self.assertIn(b'Decline Transaction', get_resp.content)
         self.assertNotIn(b'staff', get_resp.content.lower())
         verification.refresh_from_db()
         self.assertEqual(verification.decision, 'MANUAL_REVIEW')
@@ -106,7 +111,7 @@ class AdminTransactionEmailAlertTests(TestCase):
         # POST Approve completes registration and emails pass to attendee
         mail.outbox.clear()
         post_resp = self.client.post(
-            approve_path,
+            review_path,
             {'action': 'APPROVE', 'notes': 'Verified in statement'},
             HTTP_HOST='admin.nizhalcommunity.in',
         )
@@ -122,8 +127,8 @@ class AdminTransactionEmailAlertTests(TestCase):
         self.assertTrue(Attendee.objects.filter(registration=registration).exists())
         self.assertTrue(any(m.to == [customer.email] for m in mail.outbox))
 
-        # Subsequent open of decline link reports Already Reviewed
-        reopen_resp = self.client.get(decline_path, HTTP_HOST='admin.nizhalcommunity.in')
+        # Subsequent open reports Already Reviewed
+        reopen_resp = self.client.get(review_path, HTTP_HOST='admin.nizhalcommunity.in')
         self.assertEqual(reopen_resp.status_code, 200)
         self.assertIn(b'Already Reviewed', reopen_resp.content)
 
@@ -133,15 +138,16 @@ class AdminTransactionEmailAlertTests(TestCase):
         )
         html_body = mail.outbox[0].alternatives[0][0]
         action_urls = re.findall(r'/dashboard/verification/email-action/[^/"]+/', html_body)
-        decline_path = action_urls[1]
+        self.assertEqual(len(action_urls), 1)
+        review_path = action_urls[0]
 
-        get_resp = self.client.get(decline_path, HTTP_HOST='admin.nizhalcommunity.in')
+        get_resp = self.client.get(review_path, HTTP_HOST='admin.nizhalcommunity.in')
         self.assertEqual(get_resp.status_code, 200)
-        self.assertIn(b'Confirm Payment Decline', get_resp.content)
+        self.assertIn(b'Decline Transaction', get_resp.content)
 
         mail.outbox.clear()
         post_resp = self.client.post(
-            decline_path,
+            review_path,
             {'action': 'REJECT', 'notes': 'Amount not credited'},
             HTTP_HOST='admin.nizhalcommunity.in',
         )

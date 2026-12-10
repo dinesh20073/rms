@@ -3,7 +3,7 @@ from django.core import signing
 VERIFICATION_EMAIL_ACTION_SALT = 'verification-email-action'
 VERIFICATION_EMAIL_PROOF_SALT = 'verification-email-proof'
 VERIFICATION_EMAIL_MAX_AGE = 60 * 60 * 24 * 30  # 30 days
-VALID_VERIFICATION_EMAIL_ACTIONS = ('APPROVE', 'REJECT')
+VALID_VERIFICATION_EMAIL_ACTIONS = ('APPROVE', 'REJECT', 'REVIEW')
 
 
 def build_verification_email_token(verification_id, order_code, action):

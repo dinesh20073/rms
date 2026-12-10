@@ -701,14 +701,15 @@ def send_admin_transaction_alert_email(registration, verification=None, request=
     except (ValueError, TypeError):
         ticket_count = 1
 
-    approve_url = f"{admin_base}/dashboard/verification-queue/"
-    decline_url = approve_url
+    review_url = f"{admin_base}/dashboard/verification-queue/"
+    approve_url = review_url
+    decline_url = review_url
     proof_url = ''
     if verification is not None:
-        approve_token = build_verification_email_token(verification.id, order_code, 'APPROVE')
-        decline_token = build_verification_email_token(verification.id, order_code, 'REJECT')
-        approve_url = f"{admin_base}/dashboard/verification/email-action/{approve_token}/"
-        decline_url = f"{admin_base}/dashboard/verification/email-action/{decline_token}/"
+        review_token = build_verification_email_token(verification.id, order_code, 'REVIEW')
+        review_url = f"{admin_base}/dashboard/verification/email-action/{review_token}/"
+        approve_url = review_url
+        decline_url = review_url
         evidence = getattr(verification, 'evidence', None)
         if evidence is not None and evidence.has_image:
             proof_token = build_verification_proof_token(evidence.id, order_code)
@@ -730,6 +731,7 @@ def send_admin_transaction_alert_email(registration, verification=None, request=
         'amount_val': amount_val,
         'ticket_count': ticket_count,
         'banner_src': BANNER_WEB_URL,
+        'review_url': review_url,
         'approve_url': approve_url,
         'decline_url': decline_url,
         'queue_url': queue_url,
@@ -742,8 +744,7 @@ def send_admin_transaction_alert_email(registration, verification=None, request=
         f"New registration payment awaits review for {event.title}.\n"
         f"Attendee: {customer.name} ({customer.email} | {customer.phone})\n"
         f"Order: {order_code} | Amount: ₹{amount_val}\n"
-        f"Approve: {approve_url}\n"
-        f"Decline: {decline_url}\n"
+        f"Approve / Decline: {review_url}\n"
         f"Queue: {queue_url}"
     )
 
