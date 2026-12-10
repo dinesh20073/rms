@@ -1,10 +1,19 @@
+import base64
+from django.core import signing
+from django.http import HttpResponse, Http404
 from django.shortcuts import render, get_object_or_404, redirect
+from django.urls import reverse
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
 
-from apps.verification.models import Verification
+from apps.verification.models import Verification, PaymentEvidence
 from apps.verification.engine import VerificationEngine
+from apps.verification.tokens import (
+    build_verification_proof_token,
+    parse_verification_action_token,
+    parse_verification_proof_token,
+)
 from apps.audit.services import log_audit_event
 from apps.dashboard.views.overview import get_current_tenant
 from apps.dashboard.views.approvals import request_admin_approval_if_needed
@@ -288,26 +297,8 @@ def verification_bulk_action_view(request):
     return redirect('dashboard-verification-queue')
 
 
-@login_required(login_url='login')
-def view_payment_proof_image(request, order_code):
-    import base64
-    from django.http import HttpResponse, Http404
-
-    tenant = get_current_tenant(request)
-    evidence = None
-    verification = Verification.objects.filter(
-        order__order_code=order_code,
-        order__registration__event__tenant=tenant
-    ).select_related('evidence', 'order').first()
-
-    if verification and verification.evidence:
-        evidence = verification.evidence
-    else:
-        from apps.payments.models import Order
-        order = Order.objects.filter(order_code=order_code, registration__event__tenant=tenant).first()
-        if order:
-            evidence = order.evidence_records.first()
-
+def _serve_evidence_image_response(evidence, order_code):
+    """Decodes stored Base64 or ImageField payment proof into an inline HTTP image response."""
     if not evidence:
         raise Http404("Payment proof not found")
 
@@ -338,3 +329,129 @@ def view_payment_proof_image(request, order_code):
             pass
 
     raise Http404("No image data available for this payment")
+
+
+@login_required(login_url='login')
+def view_payment_proof_image(request, order_code):
+    tenant = get_current_tenant(request)
+    evidence = None
+    verification = Verification.objects.filter(
+        order__order_code=order_code,
+        order__registration__event__tenant=tenant
+    ).select_related('evidence', 'order').first()
+
+    if verification and verification.evidence:
+        evidence = verification.evidence
+    else:
+        from apps.payments.models import Order
+        order = Order.objects.filter(order_code=order_code, registration__event__tenant=tenant).first()
+        if order:
+            evidence = order.evidence_records.first()
+
+    return _serve_evidence_image_response(evidence, order_code)
+
+
+def verification_email_proof_view(request, token):
+    """Serves payment proof image using the signed token embedded in admin review emails."""
+    try:
+        payload = parse_verification_proof_token(token)
+    except (signing.BadSignature, signing.SignatureExpired):
+        raise Http404("Invalid or expired proof link")
+
+    evidence = PaymentEvidence.objects.filter(
+        id=payload.get('eid'),
+        order__order_code=payload.get('oid'),
+    ).select_related('order').first()
+    return _serve_evidence_image_response(evidence, payload.get('oid', 'proof'))
+
+
+def verification_email_action_view(request, token):
+    """
+    Confirmation and execution endpoint for Approve / Decline links sent to Nizhal mail.
+    GET shows a confirmation card (preventing email scanners from mutating state);
+    POST executes VerificationEngine.manual_approve or manual_reject.
+    """
+    try:
+        payload = parse_verification_action_token(token)
+    except signing.SignatureExpired:
+        return render(request, 'dashboard/verification/email_action.html', {
+            'invalid_title': 'Review Link Expired',
+            'invalid_reason': 'This transaction review link has expired. Please review the transaction in the Verification Queue.',
+        })
+    except signing.BadSignature:
+        return render(request, 'dashboard/verification/email_action.html', {
+            'invalid_title': 'Invalid Review Link',
+            'invalid_reason': 'This transaction review link is invalid or tampered. Please review it from the Verification Queue.',
+        })
+
+    vid = payload.get('vid')
+    oid = payload.get('oid')
+    token_action = payload.get('action')
+    if token_action not in ('APPROVE', 'REJECT'):
+        token_action = 'APPROVE'
+
+    verification = Verification.objects.select_related(
+        'order',
+        'order__registration',
+        'order__registration__customer',
+        'order__registration__event',
+        'reviewed_by',
+        'evidence',
+    ).defer('evidence__image_base64').filter(id=vid, order__order_code=oid).first()
+
+    if not verification or not verification.order:
+        return render(request, 'dashboard/verification/email_action.html', {
+            'invalid_title': 'Transaction Not Found',
+            'invalid_reason': 'This transaction record no longer exists or has already been removed.',
+        })
+
+    order = verification.order
+    registration = order.registration
+    customer = registration.customer
+    event = registration.event
+
+    proof_preview_url = ''
+    if verification.evidence and verification.evidence.has_image:
+        proof_token = build_verification_proof_token(verification.evidence.id, order.order_code)
+        proof_preview_url = reverse('dashboard-verification-email-proof', kwargs={'token': proof_token})
+
+    context = {
+        'verification': verification,
+        'order': order,
+        'registration': registration,
+        'customer': customer,
+        'event': event,
+        'selected_action': token_action,
+        'proof_preview_url': proof_preview_url,
+    }
+
+    if verification.decision != 'MANUAL_REVIEW':
+        context['already_processed'] = True
+        return render(request, 'dashboard/verification/email_action.html', context)
+
+    if request.method == 'POST':
+        chosen_action = request.POST.get('action') or token_action
+        if chosen_action not in ('APPROVE', 'REJECT'):
+            chosen_action = token_action
+        notes = request.POST.get('notes', '').strip()
+        reviewer = request.user if request.user.is_authenticated else None
+
+        if chosen_action == 'APPROVE':
+            VerificationEngine.manual_approve(
+                order,
+                reviewer_user=reviewer,
+                notes=notes or 'Approved via email review',
+            )
+        else:
+            VerificationEngine.manual_reject(
+                order,
+                reviewer_user=reviewer,
+                notes=notes or 'Declined via email review',
+            )
+
+        verification.refresh_from_db()
+        context['verification'] = verification
+        context['completed_action'] = chosen_action
+        return render(request, 'dashboard/verification/email_action.html', context)
+
+    return render(request, 'dashboard/verification/email_action.html', context)

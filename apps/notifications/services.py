@@ -5,8 +5,13 @@ import qrcode
 from django.core.mail import EmailMultiAlternatives, send_mail
 from django.conf import settings
 from django.template.loader import render_to_string
+from django.utils import timezone
 from apps.notifications.models import EmailLog
 from apps.audit.services import log_audit_event
+from apps.verification.tokens import (
+    build_verification_email_token,
+    build_verification_proof_token,
+)
 
 # Direct permanent public HTTPS URL for the Nizhal Event Banner (no attachments)
 BANNER_WEB_URL = "https://iili.io/ndZzewv.png"
@@ -645,6 +650,136 @@ def send_checkin_success_email(attendee):
         details={'recipient': customer.email, 'subject': subject, 'email_log_id': email_log.id, 'status': status, 'type': 'CHECKIN_COMPLETED'},
         tenant=event.tenant,
         actor='Nizhal Scanner'
+    )
+    return email_log
+
+
+def get_nizhal_alert_addresses():
+    """Returns (from_email, to_email) configured for Nizhal admin notifications."""
+    nizhal_email = (
+        getattr(settings, 'NIZHAL_NOTIFICATION_EMAIL', '')
+        or getattr(settings, 'EMAIL_HOST_USER', '')
+        or 'nizhalcommunity@gmail.com'
+    ).strip() or 'nizhalcommunity@gmail.com'
+    configured_from = (getattr(settings, 'DEFAULT_FROM_EMAIL', '') or '').strip()
+    if not configured_from or configured_from == 'noreply@example.com':
+        from_email = f"Nizhal Community <{nizhal_email}>"
+    else:
+        from_email = configured_from
+    return from_email, nizhal_email
+
+
+def get_admin_base_url(request=None):
+    """Returns the admin dashboard base URL for links inside admin emails."""
+    if request is not None and getattr(settings, 'DEBUG', False):
+        host = request.get_host()
+        if host and (host.startswith('127.0.0.1') or host.startswith('localhost')):
+            return f"{request.scheme}://{host}"
+    return getattr(settings, 'ADMIN_WEB_URL', 'https://admin.nizhalcommunity.in').rstrip('/')
+
+
+def send_admin_transaction_alert_email(registration, verification=None, request=None):
+    """
+    Sends an admin alert email to Nizhal's mail ID from Nizhal's mail ID whenever
+    a registration payment transaction is submitted for approval or decline.
+    """
+    customer = registration.customer
+    event = registration.event
+    order = getattr(registration, 'order', None)
+    if verification is None and order is not None:
+        verification = getattr(order, 'verification', None)
+
+    order_code = order.order_code if order else registration.registration_code
+    amount_val = order.amount if order else registration.amount
+    from_email, nizhal_email = get_nizhal_alert_addresses()
+    admin_base = get_admin_base_url(request=request)
+
+    responses = registration.form_responses or {}
+    raw_tc = responses.get('Ticket Count') or responses.get('ticket_count') or 1
+    try:
+        ticket_count = max(int(raw_tc), 1)
+    except (ValueError, TypeError):
+        ticket_count = 1
+
+    approve_url = f"{admin_base}/dashboard/verification-queue/"
+    decline_url = approve_url
+    proof_url = ''
+    if verification is not None:
+        approve_token = build_verification_email_token(verification.id, order_code, 'APPROVE')
+        decline_token = build_verification_email_token(verification.id, order_code, 'REJECT')
+        approve_url = f"{admin_base}/dashboard/verification/email-action/{approve_token}/"
+        decline_url = f"{admin_base}/dashboard/verification/email-action/{decline_token}/"
+        evidence = getattr(verification, 'evidence', None)
+        if evidence is not None and evidence.has_image:
+            proof_token = build_verification_proof_token(evidence.id, order_code)
+            proof_url = f"{admin_base}/dashboard/verification/email-proof/{proof_token}/"
+
+    queue_url = f"{admin_base}/dashboard/verification-queue/"
+    submitted_at = timezone.localtime(
+        verification.created_at if verification and getattr(verification, 'created_at', None) else timezone.now()
+    )
+
+    subject = f"Transaction Review Required: ₹{amount_val:.0f} • {customer.name} ({order_code})"
+    email_context = {
+        'registration': registration,
+        'customer': customer,
+        'event': event,
+        'order': order,
+        'verification': verification,
+        'order_code': order_code,
+        'amount_val': amount_val,
+        'ticket_count': ticket_count,
+        'banner_src': BANNER_WEB_URL,
+        'approve_url': approve_url,
+        'decline_url': decline_url,
+        'queue_url': queue_url,
+        'proof_url': proof_url,
+        'submitted_at': submitted_at,
+    }
+    email_html = render_to_string('emails/admin_transaction_alert.html', email_context)
+
+    plain_body = (
+        f"New registration payment awaits review for {event.title}.\n"
+        f"Attendee: {customer.name} ({customer.email} | {customer.phone})\n"
+        f"Order: {order_code} | Amount: ₹{amount_val}\n"
+        f"Approve: {approve_url}\n"
+        f"Decline: {decline_url}\n"
+        f"Queue: {queue_url}"
+    )
+
+    msg = EmailMultiAlternatives(
+        subject=subject,
+        body=plain_body,
+        from_email=from_email,
+        to=[nizhal_email],
+        reply_to=[customer.email] if customer.email else None,
+    )
+    msg.attach_alternative(email_html, "text/html")
+    status, error_msg = dispatch_email_message(msg)
+
+    email_log = EmailLog.objects.create(
+        tenant=event.tenant,
+        recipient_email=nizhal_email,
+        recipient_name='Nizhal Community Admin',
+        subject=subject,
+        body_html=email_html,
+        event_type='MANUAL_REVIEW_ALERT',
+        status=status,
+        error_message=error_msg,
+    )
+
+    log_audit_event(
+        action='EMAIL_SENT',
+        reference_id=order_code,
+        details={
+            'recipient': nizhal_email,
+            'subject': subject,
+            'email_log_id': email_log.id,
+            'status': status,
+            'type': 'MANUAL_REVIEW_ALERT',
+        },
+        tenant=event.tenant,
+        actor='Nizhal Community',
     )
     return email_log
 

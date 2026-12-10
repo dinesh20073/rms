@@ -4,7 +4,7 @@ from apps.payments.models import Order, Payment
 from apps.registrations.models import Registration, Attendee
 from apps.verification.models import Verification, PaymentEvidence
 from apps.audit.services import log_audit_event
-from apps.notifications.services import send_registration_success_email
+from apps.notifications.services import send_registration_success_email, send_admin_transaction_alert_email
 
 class VerificationEngine:
     """
@@ -72,6 +72,8 @@ class VerificationEngine:
             'amount_matched': is_amount_matched,
             'txn_id': ocr_txn_id
         }, tenant=tenant)
+
+        send_admin_transaction_alert_email(registration, verification=verification)
 
         return verification
 

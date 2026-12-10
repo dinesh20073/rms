@@ -26,6 +26,8 @@ urlpatterns = [
     path('verification/queue/<int:verification_id>/action/', views.verification_action_view),
     path('verification-queue/<int:verification_id>/delete-image/', views.delete_payment_image_view, name='dashboard-verification-delete-image'),
     path('verification/proof/<str:order_code>/', views.view_payment_proof_image, name='dashboard-verification-proof-image'),
+    path('verification/email-action/<str:token>/', views.verification_email_action_view, name='dashboard-verification-email-action'),
+    path('verification/email-proof/<str:token>/', views.verification_email_proof_view, name='dashboard-verification-email-proof'),
     path('registrations/', views.registrations_list_view, name='dashboard-registrations-list'),
     path('registrations/bulk-action/', views.registration_bulk_action_view, name='dashboard-registration-bulk-action'),
     path('registrations/<str:registration_code>/status-change/', views.change_registration_status_view, name='dashboard-registration-status-change'),

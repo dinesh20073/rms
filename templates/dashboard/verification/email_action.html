@@ -1,0 +1,238 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Transaction Verification - Nizhal Community{% endblock %}
+
+{% block extra_head %}
+<style>
+    body {
+        background-color: #f0f4f9 !important;
+        color: #1e293b !important;
+    }
+    .review-card {
+        background: #ffffff;
+        border: 1px solid #d8e2ed;
+        box-shadow: 0 4px 24px -2px rgba(15, 23, 42, 0.07), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+    }
+    .clean-input {
+        width: 100%;
+        background-color: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 8px !important;
+        padding: 10px 12px !important;
+        font-size: 13px !important;
+        color: #0f172a !important;
+        outline: none !important;
+    }
+    .clean-input:focus {
+        border-color: #2563eb !important;
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16) !important;
+    }
+    .btn-approve {
+        background: #16a34a !important;
+        color: #ffffff !important;
+        border: 1px solid #15803d !important;
+        border-radius: 8px !important;
+        padding: 11px 18px !important;
+        font-size: 13px !important;
+        font-weight: 700 !important;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+    .btn-approve:hover {
+        background: #15803d !important;
+    }
+    .btn-decline {
+        background: #dc2626 !important;
+        color: #ffffff !important;
+        border: 1px solid #b91c1c !important;
+        border-radius: 8px !important;
+        padding: 11px 18px !important;
+        font-size: 13px !important;
+        font-weight: 700 !important;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+    .btn-decline:hover {
+        background: #b91c1c !important;
+    }
+    .btn-secondary-link {
+        background: #f8fafc !important;
+        color: #334155 !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 8px !important;
+        padding: 9px 16px !important;
+        font-size: 12px !important;
+        font-weight: 600 !important;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .btn-secondary-link:hover {
+        background: #f1f5f9 !important;
+    }
+    .proof-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 12px;
+        text-align: center;
+    }
+    .proof-box img {
+        max-height: 280px;
+        max-width: 100%;
+        border-radius: 8px;
+        margin: 0 auto;
+        object-fit: contain;
+        border: 1px solid #e2e8f0;
+    }
+</style>
+{% endblock %}
+
+{% block body_content %}
+<div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px;">
+    <div style="width: 100%; max-width: 520px; margin: 0 auto;">
+        <div class="review-card" style="border-radius: 14px; padding: 28px 24px;">
+
+            <!-- Brand Header -->
+            <div style="text-align: center; margin-bottom: 20px;">
+                <img src="{% static 'images/nizhal_logo.png' %}" alt="Nizhal" style="width: 44px; height: 44px; object-fit: contain; margin: 0 auto 10px auto;">
+                <h1 style="margin: 0; font-size: 20px; font-weight: 800; color: #0f172a;">Nizhal Community</h1>
+                <p style="margin: 4px 0 0 0; font-size: 12px; color: #64748b;">Transaction Verification Action</p>
+            </div>
+
+            {% if invalid_title %}
+            <div style="padding: 18px; border-radius: 10px; background: #fff1f2; border: 1px solid #fecdd3; text-align: center;">
+                <h2 style="margin: 0 0 6px 0; font-size: 15px; font-weight: 700; color: #9f1239;">{{ invalid_title }}</h2>
+                <p style="margin: 0 0 16px 0; font-size: 13px; color: #475569; line-height: 1.5;">{{ invalid_reason }}</p>
+                <a href="{% url 'dashboard-verification-queue' %}" class="btn-secondary-link">Open Verification Queue</a>
+            </div>
+
+            {% elif completed_action %}
+            <div style="padding: 18px; border-radius: 10px; background: {% if completed_action == 'APPROVE' %}#f0fdf4; border: 1px solid #bbf7d0;{% else %}#fff1f2; border: 1px solid #fecdd3;{% endif %} text-align: center;">
+                <div style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: {% if completed_action == 'APPROVE' %}#15803d{% else %}#b91c1c{% endif %}; margin-bottom: 6px;">
+                    {% if completed_action == 'APPROVE' %}Transaction Approved{% else %}Transaction Declined{% endif %}
+                </div>
+                <p style="margin: 0 0 14px 0; font-size: 13px; color: #334155; line-height: 1.5;">
+                    {% if completed_action == 'APPROVE' %}
+                    Order <strong style="font-family: monospace;">{{ order.order_code }}</strong> for <strong>{{ customer.name|title }}</strong> has been approved. The confirmation pass email has been sent to <strong>{{ customer.email }}</strong>.
+                    {% else %}
+                    Order <strong style="font-family: monospace;">{{ order.order_code }}</strong> for <strong>{{ customer.name|title }}</strong> has been declined, and a notification email has been sent to <strong>{{ customer.email }}</strong>.
+                    {% endif %}
+                </p>
+                <a href="{% url 'dashboard-verification-queue' %}" class="btn-secondary-link">Open Verification Queue</a>
+            </div>
+
+            {% elif already_processed %}
+            <div style="padding: 18px; border-radius: 10px; background: #f8fafc; border: 1px solid #cbd5e1; text-align: center;">
+                <h2 style="margin: 0 0 6px 0; font-size: 15px; font-weight: 700; color: #0f172a;">Already Reviewed</h2>
+                <p style="margin: 0 0 10px 0; font-size: 13px; color: #475569; line-height: 1.5;">
+                    Order <strong style="font-family: monospace;">{{ order.order_code }}</strong> ({{ customer.name|title }}) has already been marked as
+                    <strong>{{ verification.get_decision_display }}</strong>{% if verification.reviewed_at %} on {{ verification.reviewed_at|date:"d M Y, h:i A" }}{% endif %}.
+                </p>
+                {% if verification.review_notes %}
+                <p style="margin: 0 0 14px 0; font-size: 12px; color: #64748b;">Notes: {{ verification.review_notes }}</p>
+                {% endif %}
+                <a href="{% url 'dashboard-verification-queue' %}" class="btn-secondary-link">Open Verification Queue</a>
+            </div>
+
+            {% else %}
+            <!-- Confirmation Summary -->
+            <div style="text-align: center; margin-bottom: 16px;">
+                <span style="display: inline-block; padding: 5px 14px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; {% if selected_action == 'APPROVE' %}background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0;{% else %}background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca;{% endif %}">
+                    {% if selected_action == 'APPROVE' %}Confirm Payment Approval{% else %}Confirm Payment Decline{% endif %}
+                </span>
+            </div>
+
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; font-size: 13px;">
+                <div style="display: flex; justify-content: space-between; padding: 4px 0;">
+                    <span style="color: #64748b;">Event</span>
+                    <strong style="color: #0f172a; text-align: right;">{{ event.title }}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 4px 0;">
+                    <span style="color: #64748b;">Order Code</span>
+                    <strong style="color: #0f172a; font-family: monospace;">{{ order.order_code }}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 4px 0;">
+                    <span style="color: #64748b;">Attendee</span>
+                    <strong style="color: #0f172a;">{{ customer.name|title }}</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 4px 0;">
+                    <span style="color: #64748b;">Email</span>
+                    <span style="color: #334155;">{{ customer.email }}</span>
+                </div>
+                {% if customer.phone %}
+                <div style="display: flex; justify-content: space-between; padding: 4px 0;">
+                    <span style="color: #64748b;">Phone</span>
+                    <span style="color: #334155; font-family: monospace;">{{ customer.phone }}</span>
+                </div>
+                {% endif %}
+                {% if verification.ocr_transaction_id %}
+                <div style="display: flex; justify-content: space-between; padding: 4px 0;">
+                    <span style="color: #64748b;">UTR / Txn ID</span>
+                    <strong style="color: #0f172a; font-family: monospace;">{{ verification.ocr_transaction_id }}</strong>
+                </div>
+                {% endif %}
+                <div style="display: flex; justify-content: space-between; padding: 8px 0 2px 0; margin-top: 6px; border-top: 1px dashed #cbd5e1;">
+                    <span style="color: #0f172a; font-weight: 700;">Amount</span>
+                    <strong style="color: #0f172a; font-size: 16px; font-family: monospace;">&#8377;{{ order.amount|floatformat:2 }} INR</strong>
+                </div>
+            </div>
+
+            {% if proof_preview_url %}
+            <div class="proof-box" style="margin-bottom: 16px;">
+                <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; margin-bottom: 8px;">Uploaded Payment Proof</div>
+                <a href="{{ proof_preview_url }}" target="_blank" style="display: block;">
+                    <img src="{{ proof_preview_url }}" alt="Payment proof for {{ order.order_code }}">
+                </a>
+            </div>
+            {% endif %}
+
+            <form method="post">
+                {% csrf_token %}
+                <div style="margin-bottom: 14px;">
+                    <label for="id_notes" style="display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 6px;">
+                        Review Note {% if selected_action == 'REJECT' %}(included in decline email){% else %}(optional){% endif %}
+                    </label>
+                    <input id="id_notes" type="text" name="notes" class="clean-input" placeholder="{% if selected_action == 'APPROVE' %}e.g., Verified in bank statement{% else %}e.g., Payment not received in bank statement{% endif %}">
+                </div>
+
+                <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                    {% if selected_action == 'APPROVE' %}
+                    <button type="submit" name="action" value="APPROVE" class="btn-approve" style="flex: 1;">
+                        &#10003; Confirm Approve
+                    </button>
+                    <button type="submit" name="action" value="REJECT" class="btn-decline">
+                        Decline Instead
+                    </button>
+                    {% else %}
+                    <button type="submit" name="action" value="REJECT" class="btn-decline" style="flex: 1;">
+                        &#10005; Confirm Decline
+                    </button>
+                    <button type="submit" name="action" value="APPROVE" class="btn-approve">
+                        Approve Instead
+                    </button>
+                    {% endif %}
+                </div>
+            </form>
+
+            <div style="text-align: center; margin-top: 16px;">
+                <a href="{% url 'dashboard-verification-queue' %}" style="font-size: 12px; color: #2563eb; text-decoration: underline;">
+                    Open Full Verification Queue
+                </a>
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+</div>
+{% endblock %}

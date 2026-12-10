@@ -35,6 +35,8 @@ from apps.dashboard.views.verification import (
     verification_bulk_action_view,
     delete_payment_image_view,
     view_payment_proof_image,
+    verification_email_action_view,
+    verification_email_proof_view,
 )
 
 from apps.dashboard.views.emails import (

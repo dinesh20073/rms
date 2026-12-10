@@ -1,0 +1,126 @@
+{% extends 'emails/email_base.html' %}
+
+{% block email_title %}Action Required: Approve/Decline Transaction • {{ order_code }} | {{ event.title }}{% endblock %}
+
+{% block email_content %}
+<div style="text-align: left;">
+
+    <!-- Status Header -->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" align="center" style="width: 100% !important; margin: 0 auto 22px auto; text-align: center;">
+        <tr>
+            <td align="center" style="text-align: center; border: 0 !important; padding: 0;">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin: 0 auto 12px auto; display: inline-table;">
+                    <tr>
+                        <td align="center" style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #1d4ed8; background-color: #eff6ff; border: 1px solid #bfdbfe; padding: 6px 18px; border-radius: 16px; text-align: center; white-space: nowrap;">
+                            Transaction Approval Required
+                        </td>
+                    </tr>
+                </table>
+                <h1 style="margin: 0 0 8px 0; font-size: 21px; font-weight: 800; color: #0f172a; line-height: 1.3; text-align: center;">
+                    {{ event.title }}
+                </h1>
+                <p style="margin: 0 auto; font-size: 14px; color: #475569; line-height: 1.6; max-width: 520px; text-align: center;">
+                    <strong>{{ customer.name|title }}</strong> submitted payment details for order <strong style="font-family: monospace; color: #0f172a;">{{ order_code }}</strong>. Please verify the transaction and approve or decline below.
+                </p>
+            </td>
+        </tr>
+    </table>
+
+    <!-- Quick Action Buttons -->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 18px 0 22px 0; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;">
+        <tr>
+            <td align="center" style="padding: 18px 16px;">
+                <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #64748b; margin-bottom: 12px;">
+                    Quick Verification Action
+                </div>
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin: 0 auto;">
+                    <tr>
+                        <td align="center" style="padding: 4px 6px;">
+                            <a href="{{ approve_url }}" target="_blank" style="display: inline-block; background-color: #16a34a; color: #ffffff !important; font-size: 13px; font-weight: 700; text-decoration: none; padding: 11px 22px; border-radius: 8px; border: 1px solid #15803d; white-space: nowrap;">
+                                &#10003; Approve Transaction
+                            </a>
+                        </td>
+                        <td align="center" style="padding: 4px 6px;">
+                            <a href="{{ decline_url }}" target="_blank" style="display: inline-block; background-color: #dc2626; color: #ffffff !important; font-size: 13px; font-weight: 700; text-decoration: none; padding: 11px 22px; border-radius: 8px; border: 1px solid #b91c1c; white-space: nowrap;">
+                                &#10005; Decline Transaction
+                            </a>
+                        </td>
+                    </tr>
+                </table>
+                <div style="margin-top: 12px; font-size: 12px; color: #64748b;">
+                    {% if proof_url %}
+                    <a href="{{ proof_url }}" target="_blank" style="color: #2563eb; font-weight: 600; text-decoration: underline;">View Proof Screenshot</a>
+                    &nbsp;&bull;&nbsp;
+                    {% endif %}
+                    <a href="{{ queue_url }}" target="_blank" style="color: #2563eb; font-weight: 600; text-decoration: underline;">Open Verification Queue</a>
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <!-- Transaction Summary Box -->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; margin: 16px 0; overflow: hidden;">
+        <tr>
+            <td style="padding: 13px 20px; background-color: #f1f5f9; border-bottom: 1px solid #e2e8f0;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                        <td style="font-size: 12px; font-weight: 700; color: #334155; text-transform: uppercase; letter-spacing: 0.5px;">Transaction Details</td>
+                        <td style="font-size: 12px; font-weight: 700; color: #1d4ed8; text-align: right; font-family: monospace;">{{ order_code }}</td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding: 14px 20px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size: 13px; color: #334155;">
+                    <tr>
+                        <td style="padding: 6px 0; color: #64748b;">Registration Code:</td>
+                        <td style="padding: 6px 0; font-weight: 700; color: #0f172a; font-family: monospace; text-align: right;">{{ registration.registration_code }}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 6px 0; color: #64748b;">Attendee Name:</td>
+                        <td style="padding: 6px 0; font-weight: 600; color: #0f172a; text-align: right;">{{ customer.name|title }}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 6px 0; color: #64748b;">Attendee Email:</td>
+                        <td style="padding: 6px 0; font-weight: 600; color: #0f172a; text-align: right;">{{ customer.email }}</td>
+                    </tr>
+                    {% if customer.phone %}
+                    <tr>
+                        <td style="padding: 6px 0; color: #64748b;">Phone Number:</td>
+                        <td style="padding: 6px 0; font-weight: 600; font-family: monospace; color: #0f172a; text-align: right;">{{ customer.phone }}</td>
+                    </tr>
+                    {% endif %}
+                    <tr>
+                        <td style="padding: 6px 0; color: #64748b;">Ticket Count:</td>
+                        <td style="padding: 6px 0; font-weight: 700; color: #0f172a; text-align: right;">{{ ticket_count }} Pass{{ ticket_count|pluralize:"es" }}</td>
+                    </tr>
+                    {% if verification and verification.ocr_transaction_id %}
+                    <tr>
+                        <td style="padding: 6px 0; color: #64748b;">UTR / Transaction ID:</td>
+                        <td style="padding: 6px 0; font-weight: 700; font-family: monospace; color: #0f172a; text-align: right;">{{ verification.ocr_transaction_id }}</td>
+                    </tr>
+                    {% endif %}
+                    {% if event.upi_id %}
+                    <tr>
+                        <td style="padding: 6px 0; color: #64748b;">Receiving UPI ID:</td>
+                        <td style="padding: 6px 0; font-weight: 600; font-family: monospace; color: #0f172a; text-align: right;">{{ event.upi_id }}</td>
+                    </tr>
+                    {% endif %}
+                    <tr>
+                        <td style="padding: 6px 0; color: #64748b;">Submitted At:</td>
+                        <td style="padding: 6px 0; font-weight: 600; color: #0f172a; text-align: right;">{{ submitted_at|date:"d M Y, h:i A" }} IST</td>
+                    </tr>
+                    <tr style="border-top: 1px dashed #cbd5e1;">
+                        <td style="padding: 12px 0 4px 0; font-weight: 700; color: #0f172a; font-size: 14px;">Amount Paid:</td>
+                        <td style="padding: 12px 0 4px 0; font-weight: 900; color: #0f172a; font-size: 18px; font-family: monospace; text-align: right;">&#8377;{{ amount_val|floatformat:2 }} INR</td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+</div>
+{% endblock %}
+
+{% block email_info_box %}{% endblock %}
